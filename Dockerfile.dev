@@ -1,9 +1,8 @@
-# Backend-only build for frontend development
-# Skips frontend build and uses a placeholder for //go:embed web/dist
+# Backend-only multi-target build for local development
 
-FROM golang:1.26.10-alpine AS builder
+FROM golang:1.26.10-alpine AS go-base
 
-ENV GO111MODULE=on CGO_ENABLED=0
+ENV GO111MODULE=on CGO_ENABLED=0 GOWORK=off
 ARG TARGETOS
 ARG TARGETARCH
 ENV GOOS=${TARGETOS:-linux} GOARCH=${TARGETARCH:-amd64}
@@ -22,20 +21,30 @@ RUN go mod download
 
 COPY . .
 
-RUN mkdir -p web/dist && \
-    echo '<!doctype html><html><head><title>dev</title></head><body>use frontend dev server</body></html>' > web/dist/index.html
+FROM go-base AS data-plane-builder
+RUN go build -ldflags "-s -w -X 'github.com/QuantumNous/new-api/common.Version=$(cat VERSION)'" -o new-api-data ./cmd/data-plane
 
-RUN go build -ldflags "-s -w -X 'github.com/QuantumNous/new-api/common.Version=$(cat VERSION)'" -o new-api
-
-FROM debian:bookworm-slim
-
+FROM debian:bookworm-slim AS data-plane
 RUN apt-get update \
     && apt-get install -y --no-install-recommends ca-certificates tzdata wget \
     && rm -rf /var/lib/apt/lists/* \
     && update-ca-certificates
+COPY --from=data-plane-builder /build/new-api-data /
+COPY LICENSE NOTICE THIRD-PARTY-LICENSES.md /licenses/
+EXPOSE 3001
+WORKDIR /data
+ENTRYPOINT ["/new-api-data"]
 
-COPY --from=builder /build/new-api /
+FROM go-base AS control-plane-builder
+RUN go build -ldflags "-s -w -X 'github.com/QuantumNous/new-api/common.Version=$(cat VERSION)'" -o new-api-control ./cmd/control-plane
+
+FROM debian:bookworm-slim AS control-plane
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ca-certificates tzdata wget \
+    && rm -rf /var/lib/apt/lists/* \
+    && update-ca-certificates
+COPY --from=control-plane-builder /build/new-api-control /
 COPY LICENSE NOTICE THIRD-PARTY-LICENSES.md /licenses/
 EXPOSE 3000
 WORKDIR /data
-ENTRYPOINT ["/new-api"]
+ENTRYPOINT ["/new-api-control"]

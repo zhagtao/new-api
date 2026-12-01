@@ -225,6 +225,12 @@ func TestResponseModelHandlersCaptureBeforeConversion(t *testing.T) {
 				ThinkingContentInfo: relaycommon.ThinkingContentInfo{IsFirstThinkingContent: true},
 			}
 			usage, apiErr := tc.handler(c, info, &http.Response{StatusCode: http.StatusOK, Header: make(http.Header), Body: io.NopCloser(strings.NewReader(tc.body))})
+			if tc.name == "claude to responses stream" || tc.name == "gemini to chat" || tc.name == "gemini to responses" || tc.name == "gemini to responses stream" {
+				require.NotNil(t, apiErr)
+				assert.ErrorContains(t, apiErr, "cross-protocol conversion is disabled")
+				assert.Nil(t, usage)
+				return
+			}
 			require.Nil(t, apiErr)
 			require.NotNil(t, usage)
 			assert.Equal(t, 5, usage.TotalTokens)

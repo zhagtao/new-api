@@ -483,7 +483,9 @@ func TestAwsStreamHandlerUsesFinalUpstreamUsage(t *testing.T) {
 	recorder := httptest.NewRecorder()
 	c := newAwsTestContext(recorder, context.Background())
 
-	handlerErr, usage := awsStreamHandler(c, newAwsTestRelayInfo(), adaptor)
+	info := newAwsTestRelayInfo()
+	info.RelayFormat = relaytypes.RelayFormatClaude
+	handlerErr, usage := awsStreamHandler(c, info, adaptor)
 
 	require.Nil(t, handlerErr)
 	require.NotNil(t, usage)
@@ -491,7 +493,8 @@ func TestAwsStreamHandlerUsesFinalUpstreamUsage(t *testing.T) {
 	require.NotNil(t, usage.BillingUsage.ClaudeUsage)
 	assert.Equal(t, 100, usage.BillingUsage.ClaudeUsage.InputTokens)
 	assert.Equal(t, 423, usage.BillingUsage.ClaudeUsage.OutputTokens)
-	assert.Contains(t, recorder.Body.String(), "[DONE]")
+	assert.Contains(t, recorder.Body.String(), "partial")
+	assert.NotContains(t, recorder.Body.String(), "[DONE]")
 }
 
 func TestAwsStreamHandlerStopsAtClientCancellation(t *testing.T) {
@@ -547,7 +550,9 @@ func TestAwsStreamHandlerStopsAtClientCancellation(t *testing.T) {
 	}
 	results := make(chan handlerResult, 1)
 	go func() {
-		err, usage := awsStreamHandler(c, newAwsTestRelayInfo(), adaptor)
+		info := newAwsTestRelayInfo()
+		info.RelayFormat = relaytypes.RelayFormatClaude
+		err, usage := awsStreamHandler(c, info, adaptor)
 		results <- handlerResult{err: err, usage: usage}
 	}()
 
@@ -735,6 +740,11 @@ func TestMantleHTTPResponsesPreserveCacheUsage(t *testing.T) {
 				httpResponse, ok := response.(*http.Response)
 				require.True(t, ok)
 				result, apiErr := a.DoResponse(c, httpResponse, info)
+				if format != relaytypes.RelayFormatClaude {
+					require.NotNil(t, apiErr)
+					assert.ErrorContains(t, apiErr, "cross-protocol conversion is disabled")
+					return
+				}
 				require.Nil(t, apiErr)
 				usage, ok := result.(*dto.Usage)
 				require.True(t, ok)

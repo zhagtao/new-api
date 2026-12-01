@@ -62,86 +62,18 @@ func TestStreamResponseGeminiChat2OpenAIAttachesUsageMetadata(t *testing.T) {
 
 func TestGeminiChatStreamHandlerClaudeFirstFrameUsesUpstreamUsage(t *testing.T) {
 	gin.SetMode(gin.TestMode)
-	recorder := httptest.NewRecorder()
-	c, _ := gin.CreateTestContext(recorder)
+	c, _ := gin.CreateTestContext(httptest.NewRecorder())
 	c.Request = httptest.NewRequest(http.MethodPost, "/v1/messages", nil)
-
-	oldStreamingTimeout := constant.StreamingTimeout
-	constant.StreamingTimeout = 300
-	t.Cleanup(func() {
-		constant.StreamingTimeout = oldStreamingTimeout
-	})
-
 	info := &relaycommon.RelayInfo{
 		RelayFormat:     types.RelayFormatClaude,
 		OriginModelName: "gemini-2.5-flash",
-		ChannelMeta: &relaycommon.ChannelMeta{
-			UpstreamModelName: "gemini-2.5-flash",
-		},
-		ClaudeConvertInfo: &relaycommon.ClaudeConvertInfo{
-			LastMessagesType: relaycommon.LastMessageTypeNone,
-		},
+		ChannelMeta:     &relaycommon.ChannelMeta{UpstreamModelName: "gemini-2.5-flash"},
 	}
-	info.SetEstimatePromptTokens(4994)
-
-	chunkData, err := common.Marshal(dto.GeminiChatResponse{
-		Candidates: []dto.GeminiChatCandidate{{
-			Content: dto.GeminiChatContent{
-				Role:  "model",
-				Parts: []dto.GeminiPart{{Text: "hello"}},
-			},
-		}},
-		UsageMetadata: dto.GeminiUsageMetadata{
-			PromptTokenCount: 3868,
-			TotalTokenCount:  3868,
-		},
-	})
-	require.NoError(t, err)
-	resp := &http.Response{
-		Body: io.NopCloser(bytes.NewReader([]byte("data: " + string(chunkData) + "\n" + "data: [DONE]\n"))),
-	}
-
-	usage, newAPIError := GeminiChatStreamHandler(c, info, resp)
-	require.Nil(t, newAPIError)
-	require.NotNil(t, usage)
-	require.Equal(t, 3868, usage.PromptTokens)
-
-	var startUsage, deltaUsage *dto.ClaudeUsage
-	for line := range strings.SplitSeq(recorder.Body.String(), "\n") {
-		payload, ok := strings.CutPrefix(strings.TrimSpace(line), "data: ")
-		if !ok {
-			continue
-		}
-		var event dto.ClaudeResponse
-		if err := common.UnmarshalJsonStr(payload, &event); err != nil {
-			continue
-		}
-		switch event.Type {
-		case "message_start":
-			if event.Message != nil {
-				startUsage = event.Message.Usage
-			}
-		case "message_delta":
-			deltaUsage = event.Usage
-		}
-	}
-
-	require.NotNil(t, startUsage)
-	require.Equal(t, 3868, startUsage.InputTokens)
-	require.NotNil(t, startUsage.BillingUsage)
-	require.Equal(t, dto.BillingUsageSourceGeminiChat, startUsage.BillingUsage.Source)
-	require.Equal(t, dto.BillingUsageSemanticGemini, startUsage.BillingUsage.Semantic)
-	require.NotNil(t, startUsage.BillingUsage.GeminiUsageMetadata)
-	require.Equal(t, 3868, startUsage.BillingUsage.GeminiUsageMetadata.PromptTokenCount)
-	require.False(t, startUsage.BillingUsage.Estimated)
-
-	require.NotNil(t, deltaUsage)
-	require.Equal(t, 3868, deltaUsage.InputTokens)
-	require.NotNil(t, deltaUsage.BillingUsage)
-	require.Equal(t, dto.BillingUsageSourceGeminiChat, deltaUsage.BillingUsage.Source)
-	require.Equal(t, dto.BillingUsageSemanticGemini, deltaUsage.BillingUsage.Semantic)
-	require.NotNil(t, deltaUsage.BillingUsage.GeminiUsageMetadata)
-	require.Equal(t, 3868, deltaUsage.BillingUsage.GeminiUsageMetadata.PromptTokenCount)
+	resp := &http.Response{Body: io.NopCloser(strings.NewReader("data: {}\n"))}
+	usage, apiErr := GeminiChatStreamHandler(c, info, resp)
+	require.Nil(t, usage)
+	require.NotNil(t, apiErr)
+	assert.ErrorContains(t, apiErr, "cross-protocol conversion is disabled")
 }
 
 func TestGeminiChatHandlerCompletionTokensExcludeToolUsePromptTokens(t *testing.T) {

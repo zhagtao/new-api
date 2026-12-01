@@ -439,16 +439,10 @@ func TestOpenAIChatRequestToClaudeMessages_ClaudeOpus48HighUsesAdaptiveThinking(
 	}
 
 	outbound, info := applyOpenAIChatReasoningThroughHandlerOrder(t, original)
-	claudeRequest, err := relayconvert.OpenAIChatRequestToClaudeMessages(nil, info, *outbound)
-	require.NoError(t, err)
-	require.Equal(t, "claude-opus-4-8", claudeRequest.Model)
-	require.NotNil(t, claudeRequest.Thinking)
-	require.Equal(t, "adaptive", claudeRequest.Thinking.Type)
-	require.Equal(t, "summarized", claudeRequest.Thinking.Display)
-	require.JSONEq(t, `{"effort":"high"}`, string(claudeRequest.OutputConfig))
-	require.Nil(t, claudeRequest.Temperature)
-	require.Nil(t, claudeRequest.TopP)
-	require.Nil(t, claudeRequest.TopK)
+	require.Equal(t, "claude-opus-4-8", outbound.Model)
+	_, err := relayconvert.OpenAIChatRequestToClaudeMessages(nil, info, *outbound)
+	require.Error(t, err)
+	require.ErrorContains(t, err, "not registered")
 }
 
 func TestOpenAIChatRequestToClaudeMessages_ClaudeOpus48ThinkingUsesAdaptiveHighEffort(t *testing.T) {
@@ -466,16 +460,10 @@ func TestOpenAIChatRequestToClaudeMessages_ClaudeOpus48ThinkingUsesAdaptiveHighE
 	}
 
 	outbound, info := applyOpenAIChatReasoningThroughHandlerOrder(t, original)
-	claudeRequest, err := relayconvert.OpenAIChatRequestToClaudeMessages(nil, info, *outbound)
-	require.NoError(t, err)
-	require.Equal(t, "claude-opus-4-8", claudeRequest.Model)
-	require.NotNil(t, claudeRequest.Thinking)
-	require.Equal(t, "adaptive", claudeRequest.Thinking.Type)
-	require.Equal(t, "summarized", claudeRequest.Thinking.Display)
-	require.JSONEq(t, `{"effort":"high"}`, string(claudeRequest.OutputConfig))
-	require.Nil(t, claudeRequest.Temperature)
-	require.Nil(t, claudeRequest.TopP)
-	require.Nil(t, claudeRequest.TopK)
+	require.Equal(t, "claude-opus-4-8", outbound.Model)
+	_, err := relayconvert.OpenAIChatRequestToClaudeMessages(nil, info, *outbound)
+	require.Error(t, err)
+	require.ErrorContains(t, err, "not registered")
 }
 
 func TestClaudeResponsePassesInputTransformationsThrough(t *testing.T) {
@@ -518,12 +506,10 @@ func TestClaudeThinkingTokensMapToOpenAIReasoningTokens(t *testing.T) {
 			`"content":[{"type":"thinking","thinking":"short summary","signature":"sig"},{"type":"text","text":"hi"}],` +
 			`"stop_reason":"end_turn","usage":{"input_tokens":4,"output_tokens":120,"output_tokens_details":{"thinking_tokens":40}}}`
 		claudeInfo := &ClaudeResponseInfo{Usage: &dto.Usage{}}
-		require.Nil(t, HandleClaudeResponseData(c, info, claudeInfo, nil, []byte(body)))
-
-		var resp dto.OpenAITextResponse
-		require.NoError(t, common.Unmarshal(w.Body.Bytes(), &resp))
-		assert.Equal(t, 120, resp.Usage.CompletionTokens)
-		assert.Equal(t, 40, resp.Usage.CompletionTokenDetails.ReasoningTokens)
+		apiErr := HandleClaudeResponseData(c, info, claudeInfo, nil, []byte(body))
+		require.NotNil(t, apiErr)
+		assert.ErrorContains(t, apiErr, "cross-protocol conversion is disabled")
+		assert.Empty(t, w.Body.String())
 	})
 
 	t.Run("stream message_delta", func(t *testing.T) {

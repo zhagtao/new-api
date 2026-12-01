@@ -10,18 +10,22 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
 export default defineConfig(({ envMode }) => {
   const env = loadEnv({ mode: envMode, prefixes: ['VITE_'] })
-  const serverUrl =
+  const controlUrl =
     process.env.VITE_REACT_APP_SERVER_URL ||
     env.rawPublicVars.VITE_REACT_APP_SERVER_URL ||
     'http://localhost:3000'
+  const dataUrl =
+    process.env.VITE_REACT_APP_DATA_PLANE_URL ||
+    env.rawPublicVars.VITE_REACT_APP_DATA_PLANE_URL ||
+    (controlUrl === 'http://localhost:3000' ? 'http://localhost:3001' : controlUrl)
 
   const isProd = envMode === 'production'
-  const devProxy = Object.fromEntries(
-    (['/api', '/v1', '/mj', '/pg'] as const).map((key) => [
-      key,
-      { target: serverUrl, changeOrigin: true },
-    ])
-  ) as Record<string, { target: string; changeOrigin: boolean }>
+  const devProxy: Record<string, { target: string; changeOrigin: boolean }> = {
+    '/api': { target: controlUrl, changeOrigin: true },
+    '/v1': { target: dataUrl, changeOrigin: true },
+    '/mj': { target: dataUrl, changeOrigin: true },
+    '/pg': { target: dataUrl, changeOrigin: true },
+  }
 
   return {
     plugins: [pluginReact(), pluginTailwindcss({ optimize: false })],

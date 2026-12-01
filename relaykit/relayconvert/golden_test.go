@@ -281,8 +281,6 @@ func fixtureStreamChunks() map[types.RelayFormat][]any {
 func allFormats() []types.RelayFormat {
 	return []types.RelayFormat{
 		types.RelayFormatOpenAI,
-		types.RelayFormatClaude,
-		types.RelayFormatGemini,
 		types.RelayFormatOpenAIResponses,
 	}
 }
@@ -295,7 +293,6 @@ func TestGoldenRequestConversionMatrix(t *testing.T) {
 	}
 	toFormats := []types.RelayFormat{
 		types.RelayFormatOpenAI,
-		types.RelayFormatClaude,
 		types.RelayFormatOpenAIResponses,
 	}
 	for _, from := range fromFormats {
@@ -320,8 +317,7 @@ func TestGoldenResponseConversionMatrix(t *testing.T) {
 	responses := fixtureResponses()
 	for _, from := range allFormats() {
 		for _, to := range allFormats() {
-			if from == to || to == types.RelayFormatGemini ||
-				(from == types.RelayFormatOpenAI && to == types.RelayFormatClaude) {
+			if from == to {
 				continue
 			}
 			name := fmt.Sprintf("response/%s_to_%s", from, to)

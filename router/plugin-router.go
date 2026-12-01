@@ -83,6 +83,29 @@ func SetPluginRouter(outer *gin.Engine) gin.HandlerFunc {
 	return dispatcher.dispatch
 }
 
+// InitControlPlanePluginValidator configures the plugin registry's route
+// admission preparer on the control plane using an off-listener synthetic engine
+// carrying the full static route table, so plugin conflict and skipped-route
+// diagnostics match the data plane without exposing relay routes on control plane.
+func InitControlPlanePluginValidator() {
+	trustedProxies, _, err := common.ResolveTrustedProxies(os.Getenv("TRUSTED_PROXIES"))
+	if err != nil {
+		common.SysError(common.LogText("configure control-plane plugin validator trusted proxies: %s", err.Error()))
+		return
+	}
+	synthetic := gin.New()
+	SetApiRouter(synthetic)
+	SetDashboardRouter(synthetic)
+	SetRelayRouter(synthetic)
+	SetTaskPluginProtocolRouter(synthetic)
+	SetVideoRouter(synthetic)
+	SetTaskRouter(synthetic)
+	builder := newPluginGenerationBuilder(synthetic.Routes(), trustedProxies, productionPluginRouteHandlers)
+	if err = jsplugin.DefaultRegistry.SetGenerationPreparer(builder.prepare); err != nil {
+		common.SysError(common.LogText("build control-plane plugin validator: %s", err.Error()))
+	}
+}
+
 func newPluginGenerationBuilder(staticRoutes []gin.RouteInfo, trustedProxies []string, handlers pluginRouteHandlers) *pluginGenerationBuilder {
 	builder := &pluginGenerationBuilder{
 		staticRoutes:   append([]gin.RouteInfo(nil), staticRoutes...),

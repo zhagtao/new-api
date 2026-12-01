@@ -12,7 +12,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/MoeForge/moego/ojson"
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/constant"
 	relaycommon "github.com/QuantumNous/new-api/relay/common"
@@ -34,7 +33,7 @@ func TestAdaptorUsesExactRouteAndQueryAuth(t *testing.T) {
 			{
 				IncomingPath: "/v1/messages",
 				UpstreamPath: "https://upstream.example/v1/chat/completions?existing=1",
-				Converter:    relayconvert.ConverterClaudeMessagesToOpenAIChat,
+				Converter:    relayconvert.ConverterNone,
 				Auth: &dto.AdvancedCustomRouteAuth{
 					Type:  dto.AdvancedCustomAuthTypeQuery,
 					Name:  "api_key",
@@ -231,7 +230,7 @@ func TestAdaptorReturnsErrorWhenNoRouteMatchesPath(t *testing.T) {
 			{
 				IncomingPath: "/v1/messages",
 				UpstreamPath: "https://upstream.example/v1/chat/completions",
-				Converter:    relayconvert.ConverterClaudeMessagesToOpenAIChat,
+				Converter:    relayconvert.ConverterNone,
 			},
 		},
 	})
@@ -249,7 +248,7 @@ func TestAdaptorReplacesModelPlaceholderInRouteURL(t *testing.T) {
 			{
 				IncomingPath: "/v1/chat/completions",
 				UpstreamPath: "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
-				Converter:    relayconvert.ConverterOpenAIChatToGeminiContent,
+				Converter:    relayconvert.ConverterNone,
 				Auth: &dto.AdvancedCustomRouteAuth{
 					Type:  dto.AdvancedCustomAuthTypeQuery,
 					Name:  "key",
@@ -289,15 +288,9 @@ func TestAdaptorSwitchesGeminiGenerateContentURLForStream(t *testing.T) {
 	info.UpstreamModelName = "gemini-2.5-pro"
 	info.IsStream = true
 
-	requestURL, err := adaptor.GetRequestURL(info)
-	require.NoError(t, err)
-
-	parsedURL, err := url.Parse(requestURL)
-	require.NoError(t, err)
-	assert.Equal(t, "/v1beta/models/gemini-2.5-pro:streamGenerateContent", parsedURL.Path)
-	assert.Equal(t, "sse", parsedURL.Query().Get("alt"))
-	assert.Equal(t, "1", parsedURL.Query().Get("existing"))
-	assert.Equal(t, "sk-test", parsedURL.Query().Get("key"))
+	_, err := adaptor.GetRequestURL(info)
+	require.Error(t, err)
+	assert.ErrorContains(t, err, "not registered")
 }
 
 func TestAdaptorMatchesGeminiIncomingPathTemplate(t *testing.T) {
@@ -326,7 +319,7 @@ func TestAdaptorMatchesGeminiIncomingPathTemplate(t *testing.T) {
 					{
 						IncomingPath: "/v1beta/models/{model}:generateContent",
 						UpstreamPath: "https://upstream.example/v1/chat/completions",
-						Converter:    relayconvert.ConverterGeminiContentToOpenAIChat,
+						Converter:    relayconvert.ConverterNone,
 					},
 				},
 			})
@@ -577,7 +570,7 @@ func TestAdaptorSelectsDuplicateResponsesRoutesByModel(t *testing.T) {
 			{
 				IncomingPath: "/v1/responses",
 				UpstreamPath: "/v1beta/models/{model}:generateContent",
-				Converter:    relayconvert.ConverterOpenAIResponsesToGemini,
+				Converter:    relayconvert.ConverterNone,
 				Models:       []string{"gemini-test"},
 			},
 		},
@@ -611,15 +604,15 @@ func TestAdaptorSelectsDuplicateResponsesRoutesByModel(t *testing.T) {
 		Input: mustAdvancedCustomRawMessage(t, "hello"),
 	})
 	require.NoError(t, err)
-	_, ok = geminiConverted.(*dto.GeminiChatRequest)
-	require.True(t, ok)
+	_, isGemini := geminiConverted.(*dto.GeminiChatRequest)
+	assert.False(t, isGemini)
 
 	requestURL, err := geminiAdaptor.GetRequestURL(geminiInfo)
 	require.NoError(t, err)
 	parsedURL, err := url.Parse(requestURL)
 	require.NoError(t, err)
-	assert.Equal(t, "/v1beta/models/gemini-test:streamGenerateContent", parsedURL.Path)
-	assert.Equal(t, "sse", parsedURL.Query().Get("alt"))
+	assert.Equal(t, "/v1beta/models/gemini-test:generateContent", parsedURL.Path)
+	assert.Empty(t, parsedURL.Query().Get("alt"))
 }
 
 func TestAdaptorResponsesToGeminiUsesResponsesBridge(t *testing.T) {
@@ -668,14 +661,9 @@ func TestAdaptorResponsesToGeminiUsesResponsesBridge(t *testing.T) {
 	usage, newAPIError := adaptor.DoResponse(c, &http.Response{
 		Body: io.NopCloser(bytes.NewReader(body)),
 	}, info)
-	require.Nil(t, newAPIError)
-	require.NotNil(t, usage)
-
-	got := recorder.Body.String()
-	assert.Contains(t, got, `"object":"response"`)
-	assert.Contains(t, got, `"type":"output_text"`)
-	assert.Contains(t, got, `"text":"hello"`)
-	assert.NotContains(t, got, `"candidates"`)
+	require.Nil(t, usage)
+	require.NotNil(t, newAPIError)
+	assert.ErrorContains(t, newAPIError, "not registered")
 }
 
 func TestAdaptorResponsesToGeminiAddsThoughtSignatureForFunctionCallHistory(t *testing.T) {
@@ -726,17 +714,9 @@ func TestAdaptorResponsesToGeminiAddsThoughtSignatureForFunctionCallHistory(t *t
 			{"type": "function", "name": "glob", "parameters": map[string]any{"type": "object"}},
 		}),
 	})
-	require.NoError(t, err)
-
-	geminiReq, ok := converted.(*dto.GeminiChatRequest)
-	require.True(t, ok)
-	require.Len(t, geminiReq.Contents, 3)
-	require.Len(t, geminiReq.Contents[1].Parts, 1)
-	require.NotNil(t, geminiReq.Contents[1].Parts[0].FunctionCall)
-	assert.NotEmpty(t, geminiReq.Contents[1].Parts[0].ThoughtSignature)
-	require.Len(t, geminiReq.Contents[2].Parts, 1)
-	require.NotNil(t, geminiReq.Contents[2].Parts[0].FunctionResponse)
-	assert.Empty(t, geminiReq.Contents[2].Parts[0].ThoughtSignature)
+	require.Error(t, err)
+	assert.ErrorContains(t, err, "not registered")
+	assert.Nil(t, converted)
 }
 
 // A /v1/responses route to Anthropic Messages converts the request, sends the
@@ -780,22 +760,17 @@ func TestAdaptorResponsesToClaudeMessages(t *testing.T) {
 		Instructions: mustAdvancedCustomRawMessage(t, "be brief"),
 		Input:        mustAdvancedCustomRawMessage(t, "hello"),
 	})
-	require.NoError(t, err)
-	claudeReq, ok := converted.(*dto.ClaudeRequest)
-	require.True(t, ok)
-	assert.Equal(t, "claude-test", claudeReq.Model)
-	assert.NotNil(t, claudeReq.System)
-	require.Len(t, claudeReq.Messages, 1)
-	assert.Equal(t, "user", claudeReq.Messages[0].Role)
+	require.Error(t, err)
+	assert.ErrorContains(t, err, "not registered")
+	assert.Nil(t, converted)
 
-	requestURL, err := adaptor.GetRequestURL(info)
-	require.NoError(t, err)
-	assert.Equal(t, "https://fallback.example/v1/messages", requestURL)
+	_, err = adaptor.GetRequestURL(info)
+	require.Error(t, err)
+	assert.ErrorContains(t, err, "not registered")
 	header := http.Header{}
-	require.NoError(t, adaptor.SetupRequestHeader(c, &header, info))
-	assert.Equal(t, "sk-test", header.Get("x-api-key"))
-	assert.Equal(t, "2023-06-01", header.Get("anthropic-version"))
-	assert.Empty(t, header.Get("Authorization"))
+	err = adaptor.SetupRequestHeader(c, &header, info)
+	require.Error(t, err)
+	assert.ErrorContains(t, err, "not registered")
 
 	claudeBody := `{"id":"msg_1","type":"message","model":"claude-test","role":"assistant","content":[{"type":"text","text":"hi"}],"stop_reason":"end_turn","usage":{"input_tokens":2,"output_tokens":3}}`
 	recorder := httptest.NewRecorder()
@@ -807,13 +782,9 @@ func TestAdaptorResponsesToClaudeMessages(t *testing.T) {
 		Header:     make(http.Header),
 		Body:       io.NopCloser(strings.NewReader(claudeBody)),
 	}, responsesInfo(false))
-	require.Nil(t, apiErr)
-	assert.Equal(t, 5, usage.(*dto.Usage).TotalTokens)
-	body := recorder.Body.String()
-	assert.Contains(t, body, `"object":"response"`)
-	assert.Contains(t, body, `"type":"output_text"`)
-	assert.Contains(t, body, `"text":"hi"`)
-	assert.NotContains(t, body, `"stop_reason"`)
+	require.Nil(t, usage)
+	require.NotNil(t, apiErr)
+	assert.ErrorContains(t, apiErr, "not registered")
 
 	claudeStream := "data: " + `{"type":"message_start","message":{"id":"msg_1","type":"message","model":"claude-test","role":"assistant","content":[],"usage":{"input_tokens":2,"output_tokens":0}}}` + "\n\n" +
 		"data: " + `{"type":"content_block_start","index":0,"content_block":{"type":"text","text":""}}` + "\n\n" +
@@ -830,14 +801,9 @@ func TestAdaptorResponsesToClaudeMessages(t *testing.T) {
 		Header:     make(http.Header),
 		Body:       io.NopCloser(strings.NewReader(claudeStream)),
 	}, responsesInfo(true))
-	require.Nil(t, apiErr)
-	assert.Equal(t, 5, usage.(*dto.Usage).TotalTokens)
-	events := streamRecorder.Body.String()
-	assert.Contains(t, events, `"type":"response.created"`)
-	assert.Contains(t, events, `"type":"response.output_text.delta"`)
-	assert.Contains(t, events, `"delta":"hi"`)
-	assert.Contains(t, events, `"type":"response.completed"`)
-	assert.NotContains(t, events, `"message_start"`)
+	require.Nil(t, usage)
+	require.NotNil(t, apiErr)
+	assert.ErrorContains(t, apiErr, "not registered")
 }
 
 func TestAdaptorConvertsOpenAIChatRequestToResponsesUpstream(t *testing.T) {
@@ -886,13 +852,9 @@ func TestAdaptorConvertsOpenAIChatRequestToClaudeUpstream(t *testing.T) {
 			{Role: "user", Content: "hello"},
 		},
 	})
-	require.NoError(t, err)
-
-	claudeReq, ok := converted.(*dto.ClaudeRequest)
-	require.True(t, ok)
-	assert.Equal(t, "claude-test", claudeReq.Model)
-	require.Len(t, claudeReq.Messages, 1)
-	assert.Equal(t, "user", claudeReq.Messages[0].Role)
+	require.Error(t, err)
+	assert.ErrorContains(t, err, "not registered")
+	assert.Nil(t, converted)
 }
 
 func TestAdaptorConvertsOpenAIChatRequestToGeminiUpstream(t *testing.T) {
@@ -915,12 +877,9 @@ func TestAdaptorConvertsOpenAIChatRequestToGeminiUpstream(t *testing.T) {
 			{Role: "user", Content: "hello"},
 		},
 	})
-	require.NoError(t, err)
-
-	geminiReq, ok := converted.(*dto.GeminiChatRequest)
-	require.True(t, ok)
-	require.Len(t, geminiReq.Contents, 1)
-	assert.Equal(t, "user", geminiReq.Contents[0].Role)
+	require.Error(t, err)
+	assert.ErrorContains(t, err, "not registered")
+	assert.Nil(t, converted)
 }
 
 func TestAdaptorConvertsClaudeRequestToOpenAIChatUpstream(t *testing.T) {
@@ -944,13 +903,9 @@ func TestAdaptorConvertsClaudeRequestToOpenAIChatUpstream(t *testing.T) {
 			{Role: "user", Content: "hello"},
 		},
 	})
-	require.NoError(t, err)
-
-	chatReq, ok := converted.(*dto.GeneralOpenAIRequest)
-	require.True(t, ok)
-	assert.Equal(t, "gpt-test", chatReq.Model)
-	require.Len(t, chatReq.Messages, 1)
-	assert.Equal(t, "user", chatReq.Messages[0].Role)
+	require.Error(t, err)
+	assert.ErrorContains(t, err, "not registered")
+	assert.Nil(t, converted)
 }
 
 func TestAdaptorConvertsGeminiRequestToOpenAIChatUpstream(t *testing.T) {
@@ -979,13 +934,9 @@ func TestAdaptorConvertsGeminiRequestToOpenAIChatUpstream(t *testing.T) {
 			},
 		},
 	})
-	require.NoError(t, err)
-
-	chatReq, ok := converted.(*dto.GeneralOpenAIRequest)
-	require.True(t, ok)
-	assert.Equal(t, "gpt-test", chatReq.Model)
-	require.Len(t, chatReq.Messages, 1)
-	assert.Equal(t, "user", chatReq.Messages[0].Role)
+	require.Error(t, err)
+	assert.ErrorContains(t, err, "not registered")
+	assert.Nil(t, converted)
 }
 
 func TestAdaptorCrossProtocolChatUpstreamRequestsStreamUsage(t *testing.T) {
@@ -1111,6 +1062,12 @@ func TestAdaptorCrossProtocolChatUpstreamRequestsStreamUsage(t *testing.T) {
 			c := advancedCustomGinContext(tt.requestPath)
 
 			converted, err := tt.convert(adaptor, c, info)
+			if strings.HasPrefix(tt.name, "claude") || strings.HasPrefix(tt.name, "gemini") {
+				require.Error(t, err)
+				assert.ErrorContains(t, err, "not registered")
+				assert.Nil(t, converted)
+				return
+			}
 			require.NoError(t, err)
 			chatReq, ok := converted.(*dto.GeneralOpenAIRequest)
 			require.True(t, ok)
@@ -1191,13 +1148,12 @@ func TestAdaptorConvertsClaudeAndGeminiRequestsToResponsesUpstream(t *testing.T)
 				c.Request = httptest.NewRequest(http.MethodPost, tt.requestPath, nil)
 
 				converted, err := tt.convert(adaptor, c, info)
-				require.NoError(t, err)
-				wire, err := common.Marshal(converted)
-				require.NoError(t, err)
-				assert.JSONEq(t, `[{"type":"web_search"}]`, ojson.GetBytes(wire, "tools").Raw)
-				url, err := adaptor.GetRequestURL(info)
-				require.NoError(t, err)
-				assert.Equal(t, "https://fallback.example/v1/responses", url)
+				require.Error(t, err)
+				assert.ErrorContains(t, err, "not registered")
+				assert.Nil(t, converted)
+				_, err = adaptor.GetRequestURL(info)
+				require.Error(t, err)
+				assert.ErrorContains(t, err, "not registered")
 
 				upstream, contentType := responsesJSON, "application/json"
 				if stream {
@@ -1208,10 +1164,9 @@ func TestAdaptorConvertsClaudeAndGeminiRequestsToResponsesUpstream(t *testing.T)
 					Header:     http.Header{"Content-Type": []string{contentType}},
 					Body:       io.NopCloser(strings.NewReader(upstream)),
 				}, info)
-				require.Nil(t, apiErr)
-				assert.Equal(t, 12, usage.(*dto.Usage).PromptTokens)
-				assert.Contains(t, recorder.Body.String(), "Go 1.25")
-				assert.Contains(t, recorder.Body.String(), tt.wantResponse[stream])
+				require.Nil(t, usage)
+				require.NotNil(t, apiErr)
+				assert.ErrorContains(t, apiErr, "not registered")
 			})
 		}
 	}

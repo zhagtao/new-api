@@ -2,7 +2,6 @@ package claude
 
 import (
 	"cmp"
-	"fmt"
 	"io"
 	"net/http"
 	"strings"
@@ -108,6 +107,9 @@ func HandleStreamResponseData(c *gin.Context, info *relaycommon.RelayInfo, claud
 	if claudeResponse.Type == "message_stop" {
 		info.StreamStatus.MarkCompleted()
 	}
+	if info.RelayFormat != types.RelayFormatClaude {
+		return types.NewError(relaycommon.CrossProtocolConversionDisabled(), types.ErrorCodeConvertRequestFailed, types.ErrOptionWithSkipRetry())
+	}
 	if info.RelayFormat == types.RelayFormatClaude {
 		FormatClaudeResponseInfo(&claudeResponse, nil, claudeInfo)
 
@@ -125,99 +127,6 @@ func HandleStreamResponseData(c *gin.Context, info *relaycommon.RelayInfo, claud
 		}
 		countClaudeStreamBillableTools(info, &claudeResponse)
 		helper.ClaudeChunkData(c, claudeResponse, data)
-	} else if info.RelayFormat == types.RelayFormatOpenAI {
-		state, err := claudeToChatStreamState(info)
-		if err != nil {
-			return types.NewError(err, types.ErrorCodeBadResponseBody)
-		}
-		response, err := state.ConvertChunk(&claudeResponse)
-		if err != nil {
-			return types.NewError(err, types.ErrorCodeBadResponseBody)
-		}
-
-		if !FormatClaudeResponseInfo(&claudeResponse, response, claudeInfo) {
-			return nil
-		}
-
-		countClaudeStreamBillableTools(info, &claudeResponse)
-
-		if response == nil {
-			return nil
-		}
-		err = helper.ObjectData(c, response)
-		if err != nil {
-			logger.LogError(c, common.LogText("send_stream_response_failed: %s", err.Error()))
-		}
-	} else if info.RelayFormat == types.RelayFormatGemini {
-		state, err := claudeToGeminiStreamState(info)
-		if err != nil {
-			return types.NewError(err, types.ErrorCodeBadResponseBody)
-		}
-		results, err := service.ConvertStreamResponseChunk(c, info, state, &claudeResponse)
-		if err != nil {
-			return types.NewError(err, types.ErrorCodeBadResponseBody)
-		}
-		if !FormatClaudeResponseInfo(&claudeResponse, nil, claudeInfo) {
-			return nil
-		}
-		countClaudeStreamBillableTools(info, &claudeResponse)
-		if sendErr := sendGeminiStreamResults(c, results); sendErr != nil {
-			return sendErr
-		}
-	}
-	return nil
-}
-
-func claudeToChatStreamState(info *relaycommon.RelayInfo) (*relayconvert.ClaudeToChatStreamState, error) {
-	if info != nil && info.ClaudeToChatStreamState != nil {
-		state, ok := info.ClaudeToChatStreamState.(*relayconvert.ClaudeToChatStreamState)
-		if !ok || state == nil {
-			return nil, fmt.Errorf("invalid Claude-to-Chat stream state %T", info.ClaudeToChatStreamState)
-		}
-		return state, nil
-	}
-
-	state := relayconvert.NewClaudeToChatStreamState()
-	if info != nil {
-		info.ClaudeToChatStreamState = state
-	}
-	return state, nil
-}
-
-func claudeToGeminiStreamState(info *relaycommon.RelayInfo) (*relayconvert.ResponseStreamState, error) {
-	if info != nil && info.ChatToGeminiStreamState != nil {
-		state, ok := info.ChatToGeminiStreamState.(*relayconvert.ResponseStreamState)
-		if !ok || state == nil {
-			return nil, fmt.Errorf("invalid Claude-to-Gemini stream state %T", info.ChatToGeminiStreamState)
-		}
-		return state, nil
-	}
-
-	state, err := relayconvert.NewResponseStreamState(types.RelayFormatClaude, types.RelayFormatGemini, relayconvert.ResponseStreamOptions{})
-	if err != nil {
-		return nil, err
-	}
-	if info != nil {
-		info.ChatToGeminiStreamState = state
-	}
-	return state, nil
-}
-
-func sendGeminiStreamResults(c *gin.Context, results []relayconvert.ResponseResult) *types.NewAPIError {
-	for _, result := range results {
-		geminiResponse, ok := result.Value.(*dto.GeminiChatResponse)
-		if !ok {
-			return types.NewError(fmt.Errorf("expected Gemini stream response, got %T", result.Value), types.ErrorCodeBadResponseBody)
-		}
-		if geminiResponse == nil {
-			continue
-		}
-		data, err := common.Marshal(geminiResponse)
-		if err != nil {
-			return types.NewError(err, types.ErrorCodeBadResponseBody)
-		}
-		c.Render(-1, common.CustomEvent{Data: "data: " + string(data)})
-		_ = helper.FlushWriter(c)
 	}
 	return nil
 }
@@ -302,32 +211,8 @@ func HandleStreamFinalResponse(c *gin.Context, info *relaycommon.RelayInfo, clau
 	}
 	relayconvert.FinalizeClaudeStreamBillingUsage(claudeInfo)
 
-	if info.RelayFormat == types.RelayFormatClaude {
-		//
-	} else if info.RelayFormat == types.RelayFormatOpenAI {
-		if info.ShouldIncludeUsage {
-			openAIUsage := buildOpenAIStyleUsageFromClaudeUsage(claudeInfo.Usage)
-			response := helper.GenerateFinalUsageResponse(claudeInfo.ResponseId, claudeInfo.Created, info.UpstreamModelName, openAIUsage)
-			err := helper.ObjectData(c, response)
-			if err != nil {
-				common.SysLog(common.LogText("send final response failed: %s", err.Error()))
-			}
-		}
-		helper.Done(c)
-	} else if info.RelayFormat == types.RelayFormatGemini {
-		state, err := claudeToGeminiStreamState(info)
-		if err != nil {
-			common.SysLog(common.LogText("error creating Gemini stream state: %s", err.Error()))
-			return
-		}
-		results, err := service.FinalizeStreamResponse(c, info, state)
-		if err != nil {
-			common.SysLog(common.LogText("error finalizing Gemini stream response: %s", err.Error()))
-			return
-		}
-		if sendErr := sendGeminiStreamResults(c, results); sendErr != nil {
-			common.SysLog(common.LogText("send final Gemini stream response failed: %s", sendErr.Error()))
-		}
+	if info.RelayFormat != types.RelayFormatClaude {
+		return
 	}
 }
 
@@ -384,50 +269,10 @@ func HandleClaudeResponseData(c *gin.Context, info *relaycommon.RelayInfo, claud
 		claudeInfo.Usage.ClaudeCacheCreation1hTokens = claudeResponse.Usage.GetCacheCreation1hTokens()
 		claudeInfo.Usage.CompletionTokenDetails.ReasoningTokens = claudeResponse.Usage.GetThinkingTokens()
 	}
-	var responseData []byte
-	switch info.RelayFormat {
-	case types.RelayFormatOpenAI:
-		openaiResponse := ResponseClaude2OpenAI(&claudeResponse)
-		openaiResponse.Usage = buildOpenAIStyleUsageFromClaudeUsage(claudeInfo.Usage)
-		responseData, err = common.Marshal(openaiResponse)
-		if err != nil {
-			return types.NewError(err, types.ErrorCodeBadResponseBody)
-		}
-	case types.RelayFormatOpenAIResponses:
-		convertResult, err := service.ConvertResponse(c, info, types.RelayFormatOpenAIResponses, &claudeResponse)
-		if err != nil {
-			return types.NewError(err, types.ErrorCodeBadResponseBody)
-		}
-		responsesResponse, ok := convertResult.Value.(*dto.OpenAIResponsesResponse)
-		if !ok {
-			return types.NewError(fmt.Errorf("expected OpenAI Responses response, got %T", convertResult.Value), types.ErrorCodeBadResponseBody)
-		}
-		if responseID := helper.GetResponseID(c); responseID != "" {
-			responsesResponse.ID = responseID
-		}
-		responseData, err = common.Marshal(responsesResponse)
-		if err != nil {
-			return types.NewError(err, types.ErrorCodeBadResponseBody)
-		}
-	case types.RelayFormatClaude:
-		responseData = data
-	case types.RelayFormatGemini:
-		{
-			convertResult, convertErr := service.ConvertResponse(c, info, types.RelayFormatGemini, &claudeResponse)
-			if convertErr != nil {
-				return types.NewError(convertErr, types.ErrorCodeBadResponseBody)
-			}
-			geminiResponse, ok := convertResult.Value.(*dto.GeminiChatResponse)
-			if !ok {
-				return types.NewError(fmt.Errorf("expected Gemini generateContent response, got %T", convertResult.Value), types.ErrorCodeBadResponseBody)
-			}
-			responseData, err = common.Marshal(geminiResponse)
-			if err != nil {
-				return types.NewError(err, types.ErrorCodeBadResponseBody)
-			}
-		}
+	if info.RelayFormat != types.RelayFormatClaude {
+		return types.NewError(relaycommon.CrossProtocolConversionDisabled(), types.ErrorCodeConvertRequestFailed, types.ErrOptionWithSkipRetry())
 	}
-
+	responseData := data
 	for i := range claudeResponse.Content {
 		countClaudeContentBlockTools(info, &claudeResponse.Content[i])
 	}

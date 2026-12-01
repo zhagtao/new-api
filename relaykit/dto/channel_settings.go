@@ -473,16 +473,8 @@ func IsAdvancedCustomConverterAllowed(converter string) bool {
 	switch converter {
 	case advancedCustomConverterNone,
 		AdvancedCustomConverterSGLangRerank,
-		advancedCustomConverterClaudeMessagesToOpenAIChat,
-		advancedCustomConverterOpenAIChatToClaudeMessages,
 		advancedCustomConverterOpenAIChatToOpenAIResponses,
-		advancedCustomConverterOpenAIResponsesToOpenAIChat,
-		advancedCustomConverterOpenAIResponsesToGemini,
-		advancedCustomConverterOpenAIResponsesToClaudeMessages,
-		advancedCustomConverterGeminiContentToOpenAIChat,
-		advancedCustomConverterOpenAIChatToGeminiContent,
-		advancedCustomConverterClaudeMessagesToOpenAIResponses,
-		advancedCustomConverterGeminiContentToOpenAIResponses:
+		advancedCustomConverterOpenAIResponsesToOpenAIChat:
 		return true
 	default:
 		return false

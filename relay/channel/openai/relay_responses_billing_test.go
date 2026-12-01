@@ -8,7 +8,6 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
-	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -638,15 +637,9 @@ func TestAzureHostedWebSearch(t *testing.T) {
 			var request dto.ClaudeRequest
 			require.NoError(t, common.UnmarshalJsonStr(body, &request))
 			converted, err := adaptor.ConvertClaudeRequest(c, info, &request)
-			require.NoError(t, err)
-			wire, err := common.Marshal(converted)
-			require.NoError(t, err)
-			assert.True(t, strings.Contains(string(wire), `"web_search_options"`), channelType)
-			var codes []string
-			for _, diagnostic := range info.ConversionDiagnostics() {
-				codes = append(codes, diagnostic.Code)
-			}
-			assert.False(t, slices.Contains(codes, "hosted_web_search_omitted"), channelType)
+			require.Error(t, err, channelType)
+			assert.ErrorContains(t, err, "cross-protocol conversion is disabled")
+			assert.Nil(t, converted)
 		}
 	})
 

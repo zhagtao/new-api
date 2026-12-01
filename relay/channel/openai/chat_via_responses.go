@@ -148,6 +148,9 @@ func OaiResponsesToChatBufferedStreamHandler(c *gin.Context, info *relaycommon.R
 }
 
 func convertResponsesResponseForClient(c *gin.Context, info *relaycommon.RelayInfo, response *dto.OpenAIResponsesResponse) (any, *dto.Usage, error) {
+	if info.RelayFormat != types.RelayFormatOpenAI && info.RelayFormat != types.RelayFormatOpenAIResponses {
+		return nil, nil, relaycommon.CrossProtocolConversionDisabled()
+	}
 	if responseID := helper.GetResponseID(c); responseID != "" {
 		response.ID = responseID
 	}
@@ -170,6 +173,10 @@ func convertResponsesResponseForClient(c *gin.Context, info *relaycommon.RelayIn
 }
 
 func OaiResponsesToChatStreamHandler(c *gin.Context, info *relaycommon.RelayInfo, resp *http.Response) (*dto.Usage, *types.NewAPIError) {
+	if info.RelayFormat != types.RelayFormatOpenAI && info.RelayFormat != types.RelayFormatOpenAIResponses {
+		service.CloseResponseBodyGracefully(resp)
+		return nil, types.NewError(relaycommon.CrossProtocolConversionDisabled(), types.ErrorCodeConvertRequestFailed, types.ErrOptionWithSkipRetry())
+	}
 	if resp == nil || resp.Body == nil {
 		return nil, types.NewOpenAIError(fmt.Errorf("invalid response"), types.ErrorCodeBadResponse, http.StatusInternalServerError)
 	}

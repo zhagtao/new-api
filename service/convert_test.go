@@ -78,9 +78,9 @@ func TestRequestConverterFacadeAcceptsTypedNilRelayInfo(t *testing.T) {
 
 			result, err := ConvertRequest(nil, info, target, request)
 
-			require.NoError(t, err)
-			require.NotNil(t, result)
-			assert.Equal(t, target, result.To)
+			require.Error(t, err)
+			assert.ErrorContains(t, err, "not registered")
+			assert.Nil(t, result)
 		})
 	}
 }

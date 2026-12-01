@@ -37,7 +37,8 @@ type SystemInstanceInfo struct {
 }
 
 type SystemInstanceRoleInfo struct {
-	IsMaster bool `json:"is_master"`
+	IsMaster bool   `json:"is_master"`
+	Plane    string `json:"plane,omitempty"`
 }
 
 type SystemInstanceRuntimeInfo struct {
@@ -103,6 +104,7 @@ func ReportCurrentSystemInstance() error {
 		Node:          identity,
 		Role: SystemInstanceRoleInfo{
 			IsMaster: common.IsMasterNode,
+			Plane:    common.NodePlane,
 		},
 		Runtime: SystemInstanceRuntimeInfo{
 			Version:   common.Version,

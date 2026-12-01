@@ -1,21 +1,19 @@
 # RelayKit
 
-RelayKit 是一个 Go 模块，在 OpenAI Chat Completions、OpenAI Responses、Anthropic Messages 和 Gemini `generateContent` 四种协议之间转换请求、非流式响应和流式事件。
+RelayKit 是一个 Go 模块，在 OpenAI Chat Completions 和 OpenAI Responses 之间转换请求、非流式响应和流式事件。Claude Messages 和 Gemini `generateContent` 的 DTO 仍在这个模块里，但不再做跨协议家族转换。
 
 它从 [new-api](https://github.com/QuantumNous/new-api) 中拆出，模块路径是 `github.com/QuantumNous/new-api/relaykit`，运行时依赖是 uuid、lo、gjson 和 sjson 四个包。它做协议数据的建模和转换，HTTP 收发、SSE 读写、渠道选择、鉴权和计费由宿主程序完成，所以可以嵌进其他 Go 网关或代理。
 
 ## 支持矩阵
 
-四种协议两两之间都能转换，请求、非流式响应和流式响应覆盖同一张表：
+公开转换只保留 OpenAI Chat 和 OpenAI Responses。请求、非流式响应和流式响应走同一条桥：
 
-| 源格式 \ 目标格式 | OpenAI Chat | OpenAI Responses | Claude Messages | Gemini |
-|---|---:|---:|---:|---:|
-| OpenAI Chat | | `good` | `fair` | `fair` |
-| OpenAI Responses | `good` | | `fair` | `fair` |
-| Claude Messages | `fair` | `fair` | | `discouraged` |
-| Gemini | `fair` | `fair` | `discouraged` | |
+| 源格式 \ 目标格式 | OpenAI Chat | OpenAI Responses |
+|---|---:|---:|
+| OpenAI Chat | | `good` |
+| OpenAI Responses | `good` | |
 
-`good` 表示两种协议结构接近，字段基本一一对应。`fair` 表示主要内容都能转，协议独有的字段以诊断报告。其中 Gemini 转 Responses 的请求和响应、Claude 转 Responses 的响应、Responses 转 Gemini 的响应经 OpenAI Chat 中转。`discouraged` 表示 Claude 和 Gemini 之间请求和响应都经 OpenAI Chat 中转两跳，丢字段的机会更多。实际走的路径在转换结果的 `Steps` 里，等级在 `Quality` 里。
+`good` 表示两种协议结构接近，字段基本一一对应。实际走的路径在转换结果的 `Steps` 里，等级在 `Quality` 里。其它协议家族之间的转换器没有注册，`ConvertRequest`、`ConvertResponse` 和 `NewResponseStreamState` 会返回未注册错误。
 
 ## 功能
 
@@ -25,7 +23,7 @@ RelayKit 是一个 Go 模块，在 OpenAI Chat Completions、OpenAI Responses、
 
 ### 工具调用
 
-function tool 的定义、调用和结果在四种协议之间互转。Responses 的 custom tool 和带 namespace 的工具发往 Chat、Claude、Gemini 上游时改成普通 function tool，编码方式记在 `convmeta.ResponsesToolState` 里，响应转换时按这份记录还原成 Responses 的形状。托管 web search 按目标协议重新编码：Chat 用 `web_search_options`，Responses、Claude 和 Gemini 各用自己协议的 web search 工具定义，宿主可以通过 `Options.WebSearch` 为某个上游改写编码。其他托管工具在目标协议里表达不了的部分，转换照常完成，缺失写进诊断。
+function tool 的定义、调用和结果在 OpenAI Chat 和 OpenAI Responses 之间互转。Responses 的 custom tool 和带 namespace 的工具发往 Chat 上游时改成普通 function tool，编码方式记在 `convmeta.ResponsesToolState` 里，响应转换时按这份记录还原成 Responses 的形状。托管 web search 按目标协议重新编码：Chat 用 `web_search_options`，Responses 用自己的 web search 工具定义，宿主可以通过 `Options.WebSearch` 为某个上游改写编码。其他托管工具在目标协议里表达不了的部分，转换照常完成，缺失写进诊断。
 
 ### 推理设置
 
@@ -67,7 +65,7 @@ go get github.com/QuantumNous/new-api/relaykit@latest
 
 ## 快速开始
 
-下面把 OpenAI Chat Completions 请求转换成 Claude Messages 请求：
+下面把 OpenAI Chat Completions 请求转换成 OpenAI Responses 请求：
 
 ```go
 package main
@@ -128,7 +126,7 @@ result, err := relayconvert.ConvertResponse(
 	ctx,
 	meta,
 	types.RelayFormatOpenAI,
-	claudeResponse,
+	responsesResponse,
 )
 if err != nil {
 	return err

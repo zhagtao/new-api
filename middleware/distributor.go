@@ -44,6 +44,17 @@ func Distribute() func(c *gin.Context) {
 			Kind:        taskdto.FilterRequestPath,
 			RequestPath: c.Request.URL.Path,
 		})
+		// A task plugin already claimed this request and selects its own channel.
+		// Legacy channels bound to the plugin are not OpenAI-wire upstreams.
+		if _, pluginClaimed := c.Get(jsplugin.ContextKeyPinnedEndpoint); !pluginClaimed && c.GetString("expected_task_plugin_key") == "" {
+			if format, ok := model.RelayFormatForPath(c.Request.URL.Path); ok {
+				constraints.AddFilter(taskdto.ChannelFilter{
+					Kind:        taskdto.FilterRelayFormat,
+					RequestPath: c.Request.URL.Path,
+					RelayFormat: string(format),
+				})
+			}
+		}
 		service.AppendTaskPluginIdentityFilter(c, c.GetString("expected_task_plugin_key"))
 		modelRequest, shouldSelectChannel, err := getModelRequest(c)
 		if err != nil {

@@ -16,11 +16,9 @@ import (
 	"github.com/QuantumNous/new-api/relay/constant"
 	"github.com/QuantumNous/new-api/relaykit/dto"
 	"github.com/QuantumNous/new-api/relaykit/types"
-	"github.com/QuantumNous/new-api/service"
 	"github.com/QuantumNous/new-api/setting/model_setting"
 
 	"github.com/gin-gonic/gin"
-	"github.com/samber/lo"
 )
 
 const (
@@ -237,91 +235,11 @@ func (a *Adaptor) ConvertOpenAIRequest(c *gin.Context, info *relaycommon.RelayIn
 	if request == nil {
 		return nil, errors.New("request is nil")
 	}
-	if a.RequestMode == RequestModeGemini && strings.HasPrefix(info.UpstreamModelName, "imagen") {
-		prompt := ""
-		for _, m := range request.Messages {
-			if m.Role == "user" {
-				prompt = m.StringContent()
-				if prompt != "" {
-					break
-				}
-			}
-		}
-		if prompt == "" {
-			if p, ok := request.Prompt.(string); ok {
-				prompt = p
-			}
-		}
-		if prompt == "" {
-			return nil, errors.New("prompt is required for image generation")
-		}
-
-		imgReq := dto.ImageRequest{
-			Model:  request.Model,
-			Prompt: prompt,
-			N:      lo.ToPtr(uint(1)),
-			Size:   "1024x1024",
-		}
-		if request.N != nil && *request.N > 0 {
-			imgReq.N = lo.ToPtr(uint(*request.N))
-		}
-		if request.Size != "" {
-			imgReq.Size = request.Size
-		}
-		if len(request.ExtraBody) > 0 {
-			var extra map[string]any
-			if err := common.Unmarshal(request.ExtraBody, &extra); err == nil {
-				if n, ok := extra["n"].(float64); ok && n > 0 {
-					imgReq.N = lo.ToPtr(uint(n))
-				}
-				if size, ok := extra["size"].(string); ok {
-					imgReq.Size = size
-				}
-				// accept aspectRatio in extra body (top-level or under parameters)
-				if ar, ok := extra["aspectRatio"].(string); ok && ar != "" {
-					imgReq.Size = ar
-				}
-				if params, ok := extra["parameters"].(map[string]any); ok {
-					if ar, ok := params["aspectRatio"].(string); ok && ar != "" {
-						imgReq.Size = ar
-					}
-				}
-			}
-		}
-		c.Set("request_model", request.Model)
-		return a.ConvertImageRequest(c, info, imgReq)
-	}
-	if a.RequestMode == RequestModeClaude {
-		result, err := service.ConvertRequest(c, info, types.RelayFormatClaude, request)
-		if err != nil {
-			return nil, err
-		}
-		claudeReq, ok := result.Value.(*dto.ClaudeRequest)
-		if !ok {
-			return nil, fmt.Errorf("expected Anthropic Messages request, got %T", result.Value)
-		}
-		vertexClaudeReq := copyRequest(claudeReq, anthropicVersion)
-		c.Set("request_model", claudeReq.Model)
-		info.UpstreamModelName = claudeReq.Model
-		return vertexClaudeReq, nil
-	} else if a.RequestMode == RequestModeGemini {
-		result, err := service.ConvertRequest(c, info, types.RelayFormatGemini, request)
-		if err != nil {
-			return nil, err
-		}
-		geminiRequest, ok := result.Value.(*dto.GeminiChatRequest)
-		if !ok {
-			return nil, fmt.Errorf("expected Gemini generateContent request, got %T", result.Value)
-		}
-		if model_setting.GetGeminiSettings().RemoveFunctionResponseIdEnabled {
-			removeFunctionCallIDs(geminiRequest)
-		}
-		c.Set("request_model", request.Model)
-		return geminiRequest, nil
-	} else if a.RequestMode == RequestModeOpenSource {
+	// Open-source Vertex models speak OpenAI chat. Claude and Gemini modes are a different protocol.
+	if a.RequestMode == RequestModeOpenSource {
 		return request, nil
 	}
-	return nil, errors.New("unsupported request mode")
+	return nil, relaycommon.CrossProtocolConversionDisabled()
 }
 
 func (a *Adaptor) ConvertRerankRequest(c *gin.Context, relayMode int, request dto.RerankRequest) (any, error) {

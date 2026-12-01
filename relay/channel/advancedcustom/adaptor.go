@@ -60,8 +60,9 @@ func (a *Adaptor) ConvertOpenAIRequest(c *gin.Context, info *relaycommon.RelayIn
 
 	switch converter {
 	case relayconvert.ConverterOpenAIChatToClaudeMessages,
-		relayconvert.ConverterOpenAIChatToOpenAIResponses,
 		relayconvert.ConverterOpenAIChatToGeminiContent:
+		return nil, relaycommon.CrossProtocolConversionDisabled()
+	case relayconvert.ConverterOpenAIChatToOpenAIResponses:
 		result, err := service.ConvertRequestByID(c, info, converter, request)
 		if err != nil {
 			return nil, err
@@ -81,10 +82,9 @@ func (a *Adaptor) ConvertClaudeRequest(c *gin.Context, info *relaycommon.RelayIn
 	switch converter {
 	case relayconvert.ConverterNone:
 		return a.claudeAdaptor.ConvertClaudeRequest(c, info, request)
-	case relayconvert.ConverterClaudeMessagesToOpenAIChat:
-		return a.convertCrossProtocolChatRequest(c, info, converter, request)
-	case relayconvert.ConverterClaudeMessagesToOpenAIResponses:
-		return convertCrossProtocolResponsesRequest(c, info, converter, request)
+	case relayconvert.ConverterClaudeMessagesToOpenAIChat,
+		relayconvert.ConverterClaudeMessagesToOpenAIResponses:
+		return nil, relaycommon.CrossProtocolConversionDisabled()
 	default:
 		return nil, fmt.Errorf("converter %q does not support Anthropic Messages requests", converter)
 	}
@@ -99,10 +99,9 @@ func (a *Adaptor) ConvertGeminiRequest(c *gin.Context, info *relaycommon.RelayIn
 	switch converter {
 	case relayconvert.ConverterNone:
 		return a.geminiAdaptor.ConvertGeminiRequest(c, info, request)
-	case relayconvert.ConverterGeminiContentToOpenAIChat:
-		return a.convertCrossProtocolChatRequest(c, info, converter, request)
-	case relayconvert.ConverterGeminiContentToOpenAIResponses:
-		return convertCrossProtocolResponsesRequest(c, info, converter, request)
+	case relayconvert.ConverterGeminiContentToOpenAIChat,
+		relayconvert.ConverterGeminiContentToOpenAIResponses:
+		return nil, relaycommon.CrossProtocolConversionDisabled()
 	default:
 		return nil, fmt.Errorf("converter %q does not support Gemini generateContent requests", converter)
 	}
@@ -118,26 +117,9 @@ func (a *Adaptor) ConvertOpenAIResponsesRequest(c *gin.Context, info *relaycommo
 		return a.convertOpenAICompatibleResponsesRequest(c, info, request)
 	case relayconvert.ConverterOpenAIResponsesToOpenAIChat:
 		return a.convertCrossProtocolChatRequest(c, info, converter, request)
-	case relayconvert.ConverterOpenAIResponsesToGemini:
-		result, err := service.ConvertRequestByID(c, info, converter, request)
-		if err != nil {
-			return nil, err
-		}
-		geminiRequest, ok := result.Value.(*dto.GeminiChatRequest)
-		if !ok {
-			return nil, fmt.Errorf("expected Gemini generateContent request, got %T", result.Value)
-		}
-		return geminiRequest, nil
-	case relayconvert.ConverterOpenAIResponsesToClaudeMessages:
-		result, err := service.ConvertRequestByID(c, info, converter, request)
-		if err != nil {
-			return nil, err
-		}
-		claudeRequest, ok := result.Value.(*dto.ClaudeRequest)
-		if !ok {
-			return nil, fmt.Errorf("expected Anthropic Messages request, got %T", result.Value)
-		}
-		return claudeRequest, nil
+	case relayconvert.ConverterOpenAIResponsesToGemini,
+		relayconvert.ConverterOpenAIResponsesToClaudeMessages:
+		return nil, relaycommon.CrossProtocolConversionDisabled()
 	default:
 		return nil, fmt.Errorf("converter %q does not support OpenAI Responses requests", converter)
 	}
@@ -324,6 +306,7 @@ func UsesFormRequest(c *gin.Context, info *relaycommon.RelayInfo) bool {
 
 func (a *Adaptor) DoResponse(c *gin.Context, resp *http.Response, info *relaycommon.RelayInfo) (usage any, err *types.NewAPIError) {
 	if err := a.resolve(c, info); err != nil {
+		service.CloseResponseBodyGracefully(resp)
 		return nil, types.NewOpenAIError(err, types.ErrorCodeInvalidRequest, http.StatusBadRequest, types.ErrOptionWithSkipRetry())
 	}
 
@@ -333,18 +316,16 @@ func (a *Adaptor) DoResponse(c *gin.Context, resp *http.Response, info *relaycom
 	case relayconvert.ConverterNone:
 		return a.doNativeResponse(c, resp, info)
 	case relayconvert.ConverterClaudeMessagesToOpenAIChat,
-		relayconvert.ConverterGeminiContentToOpenAIChat:
-		return a.openaiAdaptor.DoResponse(c, resp, info)
-	case relayconvert.ConverterOpenAIChatToClaudeMessages,
-		relayconvert.ConverterOpenAIResponsesToClaudeMessages:
-		return a.claudeAdaptor.DoResponse(c, resp, info)
-	case relayconvert.ConverterOpenAIChatToGeminiContent:
-		return a.geminiAdaptor.DoResponse(c, resp, info)
-	case relayconvert.ConverterOpenAIResponsesToGemini:
-		return a.geminiAdaptor.DoResponse(c, resp, info)
-	case relayconvert.ConverterOpenAIChatToOpenAIResponses,
+		relayconvert.ConverterGeminiContentToOpenAIChat,
+		relayconvert.ConverterOpenAIChatToClaudeMessages,
+		relayconvert.ConverterOpenAIResponsesToClaudeMessages,
+		relayconvert.ConverterOpenAIChatToGeminiContent,
+		relayconvert.ConverterOpenAIResponsesToGemini,
 		relayconvert.ConverterClaudeMessagesToOpenAIResponses,
 		relayconvert.ConverterGeminiContentToOpenAIResponses:
+		service.CloseResponseBodyGracefully(resp)
+		return nil, types.NewOpenAIError(relaycommon.CrossProtocolConversionDisabled(), types.ErrorCodeInvalidRequest, http.StatusBadRequest, types.ErrOptionWithSkipRetry())
+	case relayconvert.ConverterOpenAIChatToOpenAIResponses:
 		// These handlers convert the Responses upstream into info.RelayFormat.
 		if info.IsStream {
 			return openai.OaiResponsesToChatStreamHandler(c, info, resp)

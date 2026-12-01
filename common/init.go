@@ -23,14 +23,33 @@ var (
 )
 
 func printHelp() {
+	binaryName := "new-api-control"
+	if NodePlane == NodePlaneData {
+		binaryName = "new-api-data"
+	}
 	fmt.Println("NewAPI(Based OneAPI) " + Version + " - The next-generation LLM gateway and AI asset management system supports multiple languages.")
 	fmt.Println("Original Project: OneAPI by JustSong - https://github.com/songquanpeng/one-api")
 	fmt.Println("Maintainer: QuantumNous - https://github.com/QuantumNous/new-api")
-	fmt.Println("Usage: newapi [--port <port>] [--log-dir <log directory>] [--version] [--help]")
+	fmt.Printf("Usage: %s [--port <port>] [--log-dir <log directory>] [--version] [--help]\n", binaryName)
 }
 
 func InitEnv() {
-	flag.Parse()
+	InitEnvWithDefaultPort(3000)
+}
+
+func InitEnvWithDefaultPort(defaultPort int) {
+	if !flag.Parsed() {
+		flag.Parse()
+	}
+	portSet := false
+	flag.Visit(func(f *flag.Flag) {
+		if f.Name == "port" {
+			portSet = true
+		}
+	})
+	if !portSet && defaultPort > 0 {
+		*Port = defaultPort
+	}
 
 	envVersion := os.Getenv("VERSION")
 	if envVersion != "" {
@@ -50,7 +69,8 @@ func InitEnv() {
 	DefaultLanguage = os.Getenv("DEFAULT_LANGUAGE")
 	SetLogLanguage(DefaultLanguage)
 
-	if os.Getenv("SESSION_SECRET") != "" {
+	SessionSecretExplicit = os.Getenv("SESSION_SECRET") != ""
+	if SessionSecretExplicit {
 		ss := os.Getenv("SESSION_SECRET")
 		if ss == "random_string" {
 			log.Println(LogText("WARNING: SESSION_SECRET is set to the default value 'random_string', please change it to a random string."))
@@ -64,6 +84,8 @@ func InitEnv() {
 	} else {
 		CryptoSecret = SessionSecret
 	}
+	DataPlaneURL = strings.TrimRight(strings.TrimSpace(os.Getenv("DATA_PLANE_URL")), "/")
+	InternalAPISecret = strings.TrimSpace(os.Getenv("INTERNAL_API_SECRET"))
 	if err := InitSessionCookieSettings(); err != nil {
 		log.Fatal(err)
 	}

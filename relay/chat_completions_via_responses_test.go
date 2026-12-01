@@ -188,25 +188,14 @@ func TestTextRequestViaResponsesConvertsClaudeDirectly(t *testing.T) {
 
 	usage, apiErr := textRequestViaResponses(c, info, adaptor, request)
 
-	require.Nil(t, apiErr)
-	require.NotNil(t, usage)
-	assert.Equal(t, 5, usage.TotalTokens)
-	assert.Equal(t, []relaytypes.RelayFormat{relaytypes.RelayFormatClaude, relaytypes.RelayFormatOpenAIResponses}, info.RequestConversionChain)
-
-	upstream := <-captured
-	assert.Equal(t, "/v1/responses", upstream.path)
-	var upstreamBody map[string]any
-	require.NoError(t, common.Unmarshal(upstream.body, &upstreamBody))
-	assert.NotContains(t, upstreamBody, "messages")
-	reasoning, ok := upstreamBody["reasoning"].(map[string]any)
-	require.True(t, ok)
-	assert.Equal(t, "high", reasoning["effort"])
-	assert.Equal(t, "detailed", reasoning["summary"])
-
-	var response dto.ClaudeResponse
-	require.NoError(t, common.Unmarshal(recorder.Body.Bytes(), &response))
-	require.Len(t, response.Content, 1)
-	assert.Equal(t, "ok", response.Content[0].GetText())
+	require.Nil(t, usage)
+	require.NotNil(t, apiErr)
+	assert.ErrorContains(t, apiErr, "cross-protocol conversion is disabled")
+	select {
+	case got := <-captured:
+		t.Fatalf("upstream was called: %s", got.path)
+	default:
+	}
 }
 
 func TestApplySystemPromptIfNeededSkipsToolLoadingMessages(t *testing.T) {

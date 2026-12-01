@@ -1,12 +1,15 @@
-# Frontend Development - Backend built from local source
+# Local stack: built web console + control plane + data plane
 #
 # Usage:
-#   1. docker compose -f docker-compose.dev.yml up -d
-#   2. make dev-web
-#   3. Open http://localhost:5173 (Rsbuild dev server, API auto-proxied to :3000)
+#   docker compose -f docker-compose.dev.yml up -d --build
+#   Open http://localhost:8080
+#
+# Hot-reload the frontend on the host instead of the built console:
+#   make dev-web
+#   Open http://localhost:5173 (Rsbuild proxies /api -> :3000 and /v1,/mj,/pg -> :3001)
 #
 # Rebuild backend after Go code changes:
-#   docker compose -f docker-compose.dev.yml up -d --build new-api
+#   make dev-api-rebuild
 #
 # Stop:
 #   docker compose -f docker-compose.dev.yml down
@@ -15,12 +18,31 @@
 #   docker compose -f docker-compose.dev.yml down -v
 
 services:
-  new-api:
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: web
+    image: new-api-web-dev:local
+    container_name: new-api-web-dev
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    depends_on:
+      control-plane:
+        condition: service_healthy
+      data-plane:
+        condition: service_healthy
+    networks:
+      - dev-network
+
+  control-plane:
     build:
       context: .
       dockerfile: Dockerfile.dev
-    image: new-api-dev:local
-    container_name: new-api-dev
+      target: control-plane
+    image: new-api-control-dev:local
+    container_name: new-api-control-dev
     restart: unless-stopped
     ports:
       - "3000:3000"
@@ -30,12 +52,12 @@ services:
       - SQL_DSN=postgresql://root:123456@postgres:5432/new-api
       - REDIS_CONN_STRING=redis://redis
       - TZ=Asia/Shanghai
+      - DATA_PLANE_URL=http://data-plane:3001
+      - SESSION_SECRET=dev-local-session-secret-change-me
       - BATCH_UPDATE_ENABLED=true
-      # Local HTTP dev mode: keep Secure=false and leave TRUSTED_URL unset. This disables the refresh/logout OriginGuard so the :5173 -> :3000 dev proxy works.
+      - NODE_NAME=dev-control-1
+      # Local HTTP dev mode: keep Secure=false and leave TRUSTED_URL unset.
       - SESSION_COOKIE_SECURE=false
-      # For HTTPS only: set Secure=true and list every exact trusted HTTPS browser Origin. This does not configure relay CORS.
-      # - SESSION_COOKIE_SECURE=true
-      # - SESSION_COOKIE_TRUSTED_URL=https://example.com,https://admin.example.com
     depends_on:
       redis:
         condition: service_started
@@ -43,6 +65,45 @@ services:
         condition: service_healthy
     networks:
       - dev-network
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O - http://localhost:3000/api/status | grep -o '\"success\":\\s*true' || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  data-plane:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+      target: data-plane
+    image: new-api-data-dev:local
+    container_name: new-api-data-dev
+    restart: unless-stopped
+    ports:
+      - "3001:3001"
+    volumes:
+      - dev_data:/data
+    environment:
+      - SQL_DSN=postgresql://root:123456@postgres:5432/new-api
+      - REDIS_CONN_STRING=redis://redis
+      - TZ=Asia/Shanghai
+      - SESSION_SECRET=dev-local-session-secret-change-me
+      - BATCH_UPDATE_ENABLED=true
+      - NODE_NAME=dev-data-1
+    depends_on:
+      control-plane:
+        condition: service_healthy
+      redis:
+        condition: service_started
+      postgres:
+        condition: service_healthy
+    networks:
+      - dev-network
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O - http://localhost:3001/api/healthz | grep -o '\"success\":\\s*true' || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
 
   redis:
     image: redis:7-alpine

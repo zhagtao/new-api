@@ -22,28 +22,23 @@ func TestAdvancedCustomValidateResponsesToChatConverterPath(t *testing.T) {
 	}
 	require.NoError(t, valid.Validate())
 
-	validGemini := &AdvancedCustomConfig{
-		Routes: []AdvancedCustomRoute{
-			{
-				IncomingPath: "/v1/responses",
-				UpstreamPath: "/v1beta/models/{model}:generateContent",
-				Converter:    advancedCustomConverterOpenAIResponsesToGemini,
-			},
-		},
+	for _, converter := range []string{
+		advancedCustomConverterOpenAIResponsesToGemini,
+		advancedCustomConverterOpenAIResponsesToClaudeMessages,
+	} {
+		t.Run(converter, func(t *testing.T) {
+			config := &AdvancedCustomConfig{
+				Routes: []AdvancedCustomRoute{{
+					IncomingPath: "/v1/responses",
+					UpstreamPath: "/v1/chat/completions",
+					Converter:    converter,
+				}},
+			}
+			err := config.Validate()
+			require.Error(t, err)
+			assert.Contains(t, err.Error(), "converter is not registered")
+		})
 	}
-	require.NoError(t, validGemini.Validate())
-
-	validClaude := &AdvancedCustomConfig{
-		Routes: []AdvancedCustomRoute{
-			{
-				IncomingPath: "/v1/responses",
-				UpstreamPath: "/v1/messages",
-				Converter:    advancedCustomConverterOpenAIResponsesToClaudeMessages,
-			},
-		},
-	}
-	require.NoError(t, validClaude.Validate())
-	assert.Equal(t, []types.EndpointType{types.EndpointTypeOpenAIResponse}, validClaude.SupportedEndpointTypesForModel("claude-test"))
 
 	tests := []struct {
 		name         string
@@ -54,7 +49,7 @@ func TestAdvancedCustomValidateResponsesToChatConverterPath(t *testing.T) {
 		{name: "messages", incomingPath: "/v1/messages"},
 	}
 
-	for _, converter := range []string{advancedCustomConverterOpenAIResponsesToOpenAIChat, advancedCustomConverterOpenAIResponsesToClaudeMessages} {
+	for _, converter := range []string{advancedCustomConverterOpenAIResponsesToOpenAIChat} {
 		for _, tt := range tests {
 			t.Run(converter+"/"+tt.name, func(t *testing.T) {
 				config := &AdvancedCustomConfig{
@@ -238,7 +233,7 @@ func TestAdvancedCustomValidateDuplicateIncomingPathWithDisjointModels(t *testin
 			{
 				IncomingPath: "/v1/responses",
 				UpstreamPath: "/v1beta/models/{model}:generateContent",
-				Converter:    advancedCustomConverterOpenAIResponsesToGemini,
+				Converter:    advancedCustomConverterNone,
 				Models:       []string{"gemini-2.5-flash"},
 			},
 		},
@@ -259,7 +254,7 @@ func TestAdvancedCustomValidateDuplicateIncomingPathRejectsOverlappingModels(t *
 			{
 				IncomingPath: "/v1/responses",
 				UpstreamPath: "/v1beta/models/{model}:generateContent",
-				Converter:    advancedCustomConverterOpenAIResponsesToGemini,
+				Converter:    advancedCustomConverterNone,
 				Models:       []string{"shared-model"},
 			},
 		},
@@ -281,7 +276,7 @@ func TestAdvancedCustomValidateDuplicateIncomingPathRejectsMultipleCatchAllRoute
 			{
 				IncomingPath: "/v1/responses",
 				UpstreamPath: "/v1beta/models/{model}:generateContent",
-				Converter:    advancedCustomConverterOpenAIResponsesToGemini,
+				Converter:    advancedCustomConverterNone,
 			},
 		},
 	}
@@ -302,7 +297,7 @@ func TestAdvancedCustomValidateDuplicateIncomingPathRequiresCatchAllLast(t *test
 			{
 				IncomingPath: "/v1/responses",
 				UpstreamPath: "/v1beta/models/{model}:generateContent",
-				Converter:    advancedCustomConverterOpenAIResponsesToGemini,
+				Converter:    advancedCustomConverterNone,
 				Models:       []string{"gemini-2.5-flash"},
 			},
 		},
@@ -319,7 +314,7 @@ func TestAdvancedCustomMatchPathForModel(t *testing.T) {
 			{
 				IncomingPath: "/v1/responses",
 				UpstreamPath: "/v1beta/models/{model}:generateContent",
-				Converter:    advancedCustomConverterOpenAIResponsesToGemini,
+				Converter:    advancedCustomConverterNone,
 				Models:       []string{"gemini-2.5-flash"},
 			},
 			{
@@ -339,7 +334,7 @@ func TestAdvancedCustomMatchPathForModel(t *testing.T) {
 
 	geminiRoute, ok := config.MatchPathForModel("/v1/responses", "gemini-2.5-flash")
 	require.True(t, ok)
-	assert.Equal(t, advancedCustomConverterOpenAIResponsesToGemini, geminiRoute.Converter)
+	assert.Equal(t, "/v1beta/models/{model}:generateContent", geminiRoute.UpstreamPath)
 
 	chatRoute, ok := config.MatchPathForModel("/v1/responses", "gpt-4o")
 	require.True(t, ok)
@@ -356,7 +351,7 @@ func TestAdvancedCustomMatchPathForModelRegexRules(t *testing.T) {
 			{
 				IncomingPath: "/v1/responses",
 				UpstreamPath: "/v1beta/models/{model}:generateContent",
-				Converter:    advancedCustomConverterOpenAIResponsesToGemini,
+				Converter:    advancedCustomConverterNone,
 				Models:       []string{"re:^gemini-"},
 			},
 			{
@@ -376,7 +371,7 @@ func TestAdvancedCustomMatchPathForModelRegexRules(t *testing.T) {
 
 	geminiRoute, ok := config.MatchPathForModel("/v1/responses", "gemini-2.5-flash")
 	require.True(t, ok)
-	assert.Equal(t, advancedCustomConverterOpenAIResponsesToGemini, geminiRoute.Converter)
+	assert.Equal(t, "/v1beta/models/{model}:generateContent", geminiRoute.UpstreamPath)
 
 	chatRoute, ok := config.MatchPathForModel("/v1/responses", "oai-test")
 	require.True(t, ok)
@@ -414,7 +409,7 @@ func TestAdvancedCustomMatchPathForModelExactRuleDoesNotMatchPrefix(t *testing.T
 			{
 				IncomingPath: "/v1/responses",
 				UpstreamPath: "/v1beta/models/{model}:generateContent",
-				Converter:    advancedCustomConverterOpenAIResponsesToGemini,
+				Converter:    advancedCustomConverterNone,
 				Models:       []string{"gemini"},
 			},
 			{
@@ -428,7 +423,7 @@ func TestAdvancedCustomMatchPathForModelExactRuleDoesNotMatchPrefix(t *testing.T
 
 	fallbackRoute, ok := config.MatchPathForModel("/v1/responses", "gemini-2.5-flash")
 	require.True(t, ok)
-	assert.Equal(t, advancedCustomConverterNone, fallbackRoute.Converter)
+	assert.Equal(t, "/v1/responses", fallbackRoute.UpstreamPath)
 }
 
 func TestAdvancedCustomValidateDuplicateIncomingPathRejectsInvalidRegexModels(t *testing.T) {
@@ -448,7 +443,7 @@ func TestAdvancedCustomValidateDuplicateIncomingPathRejectsInvalidRegexModels(t 
 					{
 						IncomingPath: "/v1/responses",
 						UpstreamPath: "/v1beta/models/{model}:generateContent",
-						Converter:    advancedCustomConverterOpenAIResponsesToGemini,
+						Converter:    advancedCustomConverterNone,
 						Models:       tt.models,
 					},
 				},
@@ -467,7 +462,7 @@ func TestAdvancedCustomValidateDuplicateIncomingPathRejectsDuplicateRegexModels(
 			{
 				IncomingPath: "/v1/responses",
 				UpstreamPath: "/v1beta/models/{model}:generateContent",
-				Converter:    advancedCustomConverterOpenAIResponsesToGemini,
+				Converter:    advancedCustomConverterNone,
 				Models:       []string{"re:^gemini-"},
 			},
 			{
@@ -490,7 +485,7 @@ func TestAdvancedCustomMatchPathForModelUsesFirstMatchingRegexRoute(t *testing.T
 			{
 				IncomingPath: "/v1/responses",
 				UpstreamPath: "/v1beta/models/{model}:generateContent",
-				Converter:    advancedCustomConverterOpenAIResponsesToGemini,
+				Converter:    advancedCustomConverterNone,
 				Models:       []string{"re:^gemini-"},
 			},
 			{
@@ -505,7 +500,7 @@ func TestAdvancedCustomMatchPathForModelUsesFirstMatchingRegexRoute(t *testing.T
 
 	route, ok := config.MatchPathForModel("/v1/responses", "gemini-2.5-flash")
 	require.True(t, ok)
-	assert.Equal(t, advancedCustomConverterOpenAIResponsesToGemini, route.Converter)
+	assert.Equal(t, "/v1beta/models/{model}:generateContent", route.UpstreamPath)
 }
 
 func TestAdvancedCustomSupportedEndpointTypesForModel(t *testing.T) {
@@ -514,7 +509,7 @@ func TestAdvancedCustomSupportedEndpointTypesForModel(t *testing.T) {
 			{
 				IncomingPath: "/v1/responses",
 				UpstreamPath: "/v1beta/models/{model}:generateContent",
-				Converter:    advancedCustomConverterOpenAIResponsesToGemini,
+				Converter:    advancedCustomConverterNone,
 				Models:       []string{"re:^gemini-"},
 			},
 			{
@@ -573,30 +568,42 @@ func TestAdvancedCustomValidateAlphaSearchConverterPath(t *testing.T) {
 		types.EndpointTypeOpenAIAlphaSearch,
 	}, valid.SupportedEndpointTypesForModel("gpt-5.1"))
 
-	nonNoneConverters := []string{
-		advancedCustomConverterClaudeMessagesToOpenAIChat,
-		advancedCustomConverterOpenAIChatToClaudeMessages,
+	for _, converter := range []string{
 		advancedCustomConverterOpenAIChatToOpenAIResponses,
 		advancedCustomConverterOpenAIResponsesToOpenAIChat,
-		advancedCustomConverterOpenAIResponsesToGemini,
-		advancedCustomConverterOpenAIResponsesToClaudeMessages,
-		advancedCustomConverterGeminiContentToOpenAIChat,
-		advancedCustomConverterOpenAIChatToGeminiContent,
-	}
-	for _, converter := range nonNoneConverters {
+	} {
 		t.Run(converter, func(t *testing.T) {
 			config := &AdvancedCustomConfig{
-				Routes: []AdvancedCustomRoute{
-					{
-						IncomingPath: "/v1/alpha/search",
-						UpstreamPath: "/v1/alpha/search",
-						Converter:    converter,
-					},
-				},
+				Routes: []AdvancedCustomRoute{{
+					IncomingPath: "/v1/alpha/search",
+					UpstreamPath: "/v1/alpha/search",
+					Converter:    converter,
+				}},
 			}
 			err := config.Validate()
 			require.Error(t, err)
 			assert.Contains(t, err.Error(), "converter does not match incoming_path")
+		})
+	}
+	for _, converter := range []string{
+		advancedCustomConverterClaudeMessagesToOpenAIChat,
+		advancedCustomConverterOpenAIChatToClaudeMessages,
+		advancedCustomConverterOpenAIResponsesToGemini,
+		advancedCustomConverterOpenAIResponsesToClaudeMessages,
+		advancedCustomConverterGeminiContentToOpenAIChat,
+		advancedCustomConverterOpenAIChatToGeminiContent,
+	} {
+		t.Run(converter, func(t *testing.T) {
+			config := &AdvancedCustomConfig{
+				Routes: []AdvancedCustomRoute{{
+					IncomingPath: "/v1/alpha/search",
+					UpstreamPath: "/v1/alpha/search",
+					Converter:    converter,
+				}},
+			}
+			err := config.Validate()
+			require.Error(t, err)
+			assert.Contains(t, err.Error(), "converter is not registered")
 		})
 	}
 }
@@ -617,8 +624,7 @@ func TestAdvancedCustomValidateRoutePassThroughBody(t *testing.T) {
 			},
 			{
 				IncomingPath: "/v1/messages",
-				UpstreamPath: "/v1/chat/completions",
-				Converter:    advancedCustomConverterClaudeMessagesToOpenAIChat,
+				UpstreamPath: "/v1/messages",
 			},
 		},
 	}
@@ -643,9 +649,9 @@ func TestAdvancedCustomValidateRoutePassThroughBody(t *testing.T) {
 		{
 			name: "converter route",
 			route: AdvancedCustomRoute{
-				IncomingPath:           "/v1/messages",
-				UpstreamPath:           "/v1/chat/completions",
-				Converter:              advancedCustomConverterClaudeMessagesToOpenAIChat,
+				IncomingPath:           "/v1/chat/completions",
+				UpstreamPath:           "/v1/responses",
+				Converter:              advancedCustomConverterOpenAIChatToOpenAIResponses,
 				PassThroughBodyEnabled: true,
 			},
 			want: "pass_through_body_enabled requires converter none",

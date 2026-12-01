@@ -147,6 +147,16 @@ var RetryTimes = 0
 var IsMasterNode bool
 
 const (
+	NodePlaneControl = "control"
+	NodePlaneData    = "data"
+)
+
+var NodePlane = NodePlaneControl
+var SessionSecretExplicit = false
+var DataPlaneURL = ""
+var InternalAPISecret = ""
+
+const (
 	NodeNameSourceManual   = "manual"
 	NodeNameSourceHostname = "hostname"
 )

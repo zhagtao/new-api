@@ -887,25 +887,112 @@ func buildTestRequest(model string, endpointType string, channel *model.Channel,
 	return testRequest
 }
 
+type ChannelTestManualRequest struct {
+	ChannelID    int    `json:"channel_id"`
+	TestUserID   int    `json:"test_user_id"`
+	Model        string `json:"model,omitempty"`
+	EndpointType string `json:"endpoint_type,omitempty"`
+	IsStream     bool   `json:"is_stream,omitempty"`
+}
+
+type ChannelTestManualResult struct {
+	Success    bool    `json:"success"`
+	Message    string  `json:"message"`
+	Time       float64 `json:"time"`
+	ErrorCode  string  `json:"error_code,omitempty"`
+	LocalError bool    `json:"local_error,omitempty"`
+}
+
+type ChannelTestHealthCheckRequest struct {
+	ChannelID        int   `json:"channel_id"`
+	TestUserID       int   `json:"test_user_id"`
+	AllowDisable     bool  `json:"allow_disable"`
+	DisableThreshold int64 `json:"disable_threshold"`
+}
+
+// ChannelTestExecutor executes manual channel probes and scheduled health checks.
+// The control plane injects a remote executor pointing at the data plane, while
+// the data plane and unit tests run locally.
+type ChannelTestExecutor interface {
+	RunManual(ctx context.Context, req ChannelTestManualRequest) (ChannelTestManualResult, error)
+	RunHealthCheck(ctx context.Context, req ChannelTestHealthCheckRequest) (channelTestSummary, error)
+}
+
+type localChannelTestExecutor struct{}
+
+func (localChannelTestExecutor) RunManual(ctx context.Context, req ChannelTestManualRequest) (ChannelTestManualResult, error) {
+	channel, err := model.GetChannelById(req.ChannelID, true)
+	if err != nil {
+		return ChannelTestManualResult{}, err
+	}
+	tik := time.Now()
+	result := testChannel(ctx, channel, req.TestUserID, req.Model, req.EndpointType, req.IsStream)
+	if result.localErr != nil {
+		res := ChannelTestManualResult{
+			Success:    false,
+			Message:    result.localErr.Error(),
+			Time:       0.0,
+			LocalError: true,
+		}
+		if result.newAPIError != nil {
+			res.ErrorCode = string(result.newAPIError.GetErrorCode())
+		}
+		return res, nil
+	}
+	milliseconds := time.Since(tik).Milliseconds()
+	go channel.UpdateResponseTime(milliseconds)
+	consumedTime := float64(milliseconds) / 1000.0
+	if result.newAPIError != nil {
+		return ChannelTestManualResult{
+			Success:   false,
+			Message:   result.newAPIError.Error(),
+			Time:      consumedTime,
+			ErrorCode: string(result.newAPIError.GetErrorCode()),
+		}, nil
+	}
+	return ChannelTestManualResult{
+		Success: true,
+		Message: "",
+		Time:    consumedTime,
+	}, nil
+}
+
+func (localChannelTestExecutor) RunHealthCheck(ctx context.Context, req ChannelTestHealthCheckRequest) (channelTestSummary, error) {
+	channel, err := model.GetChannelById(req.ChannelID, true)
+	if err != nil {
+		return channelTestSummary{}, err
+	}
+	return testChannelForHealthCheck(ctx, channel, req.TestUserID, req.AllowDisable, req.DisableThreshold), nil
+}
+
+var (
+	channelTestExecMu sync.RWMutex
+	channelTestExec   ChannelTestExecutor = localChannelTestExecutor{}
+)
+
+// SetChannelTestExecutor sets the active executor used by channel test endpoints and jobs.
+func SetChannelTestExecutor(exec ChannelTestExecutor) {
+	channelTestExecMu.Lock()
+	defer channelTestExecMu.Unlock()
+	if exec == nil {
+		channelTestExec = localChannelTestExecutor{}
+		return
+	}
+	channelTestExec = exec
+}
+
+func getChannelTestExecutor() ChannelTestExecutor {
+	channelTestExecMu.RLock()
+	defer channelTestExecMu.RUnlock()
+	return channelTestExec
+}
+
 func TestChannel(c *gin.Context) {
 	channelId, err := strconv.Atoi(c.Param("id"))
 	if err != nil {
 		common.ApiError(c, err)
 		return
 	}
-	channel, err := model.CacheGetChannel(channelId)
-	if err != nil {
-		channel, err = model.GetChannelById(channelId, true)
-		if err != nil {
-			common.ApiError(c, err)
-			return
-		}
-	}
-	//defer func() {
-	//	if channel.ChannelInfo.IsMultiKey {
-	//		go func() { _ = channel.SaveChannelInfo() }()
-	//	}
-	//}()
 	testModel := c.Query("model")
 	endpointType := c.Query("endpoint_type")
 	isStream, _ := strconv.ParseBool(c.Query("stream"))
@@ -914,42 +1001,30 @@ func TestChannel(c *gin.Context) {
 		common.ApiError(c, err)
 		return
 	}
-	tik := time.Now()
 	requestCtx := context.Background()
 	if c.Request != nil {
 		requestCtx = c.Request.Context()
 	}
-	result := testChannel(requestCtx, channel, testUserID, testModel, endpointType, isStream)
-	if result.localErr != nil {
-		resp := gin.H{
-			"success": false,
-			"message": result.localErr.Error(),
-			"time":    0.0,
-		}
-		if result.newAPIError != nil {
-			resp["error_code"] = result.newAPIError.GetErrorCode()
-		}
-		c.JSON(http.StatusOK, resp)
-		return
-	}
-	tok := time.Now()
-	milliseconds := tok.Sub(tik).Milliseconds()
-	go channel.UpdateResponseTime(milliseconds)
-	consumedTime := float64(milliseconds) / 1000.0
-	if result.newAPIError != nil {
-		c.JSON(http.StatusOK, gin.H{
-			"success":    false,
-			"message":    result.newAPIError.Error(),
-			"time":       consumedTime,
-			"error_code": result.newAPIError.GetErrorCode(),
-		})
-		return
-	}
-	c.JSON(http.StatusOK, gin.H{
-		"success": true,
-		"message": "",
-		"time":    consumedTime,
+	res, err := getChannelTestExecutor().RunManual(requestCtx, ChannelTestManualRequest{
+		ChannelID:    channelId,
+		TestUserID:   testUserID,
+		Model:        testModel,
+		EndpointType: endpointType,
+		IsStream:     isStream,
 	})
+	if err != nil {
+		common.ApiError(c, err)
+		return
+	}
+	resp := gin.H{
+		"success": res.Success,
+		"message": res.Message,
+		"time":    res.Time,
+	}
+	if res.ErrorCode != "" {
+		resp["error_code"] = res.ErrorCode
+	}
+	c.JSON(http.StatusOK, resp)
 }
 
 // channelTestSummary records the outcome of one channel test cycle so the
@@ -1122,7 +1197,17 @@ func performChannelTests(ctx context.Context, channels []*model.Channel, testUse
 		channels,
 		concurrency,
 		func(ctx context.Context, channel *model.Channel) channelTestSummary {
-			return testChannelForHealthCheck(ctx, channel, testUserID, allowDisable, disableThreshold)
+			summary, err := getChannelTestExecutor().RunHealthCheck(ctx, ChannelTestHealthCheckRequest{
+				ChannelID:        channel.Id,
+				TestUserID:       testUserID,
+				AllowDisable:     allowDisable,
+				DisableThreshold: disableThreshold,
+			})
+			if err != nil {
+				common.SysError(common.LogText("remote channel health check failed: channel_id=%d err=%v", channel.Id, err))
+				return channelTestSummary{Tested: 1, Failed: 1}
+			}
+			return summary
 		},
 		report,
 	)

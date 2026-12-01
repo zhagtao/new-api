@@ -149,14 +149,12 @@ func TestConvertImageRequestRejectsUnclaimedModelWithoutRetry(t *testing.T) {
 	}
 }
 
-// Claude clients reach DashScope two ways: models on the Anthropic-compatible
-// list keep Claude Messages and get the cc_entrypoint marker block (block
-// form verified live 2026-10-05; a plain string system did not search) and
-// the agent billing key; other models are converted to compatible-mode Chat,
-// where hosted web search becomes enable_search / search_options and a forced
-// search is billed as one turbo call.
+// Claude clients on the Anthropic-compatible model list keep Claude Messages
+// and get the cc_entrypoint marker block (block form verified live 2026-10-05;
+// a plain string system did not search) and the agent billing key. Other
+// models are not rewritten into DashScope Chat.
 func TestConvertClaudeRequestWebSearch(t *testing.T) {
-	t.Setenv(aliAnthropicMessagesModelsEnv, defaultAliAnthropicMessagesModels)
+	t.Setenv(common.AliAnthropicMessagesModelsEnv, common.DefaultAliAnthropicMessagesModels)
 	const (
 		chatModel      = "llama-4-scout"
 		anthropicModel = "qwen3.8-flash"
@@ -274,6 +272,11 @@ func TestConvertClaudeRequestWebSearch(t *testing.T) {
 			var converted any
 			for range 2 { // converting the same request twice adds one marker
 				converted, err = adaptor.ConvertClaudeRequest(c, info, &request)
+				if tt.model == chatModel {
+					require.Error(t, err)
+					assert.ErrorContains(t, err, "cross-protocol conversion is disabled")
+					return
+				}
 				require.NoError(t, err)
 			}
 			wire, err := common.Marshal(converted)

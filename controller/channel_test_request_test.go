@@ -1,14 +1,17 @@
 package controller
 
 import (
+	"context"
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"testing"
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/constant"
+	"github.com/QuantumNous/new-api/middleware"
 	"github.com/QuantumNous/new-api/model"
 	"github.com/QuantumNous/new-api/relay/channel/ali"
 	"github.com/QuantumNous/new-api/relay/channel/cloudflare"
@@ -18,7 +21,9 @@ import (
 	"github.com/QuantumNous/new-api/relay/helper"
 	"github.com/QuantumNous/new-api/relaykit/dto"
 	"github.com/QuantumNous/new-api/relaykit/types"
+	"github.com/QuantumNous/new-api/service"
 	"github.com/QuantumNous/new-api/setting/model_setting"
+	"github.com/QuantumNous/new-api/setting/ratio_setting"
 	"github.com/gin-gonic/gin"
 	"github.com/samber/lo"
 	"github.com/stretchr/testify/assert"
@@ -311,4 +316,104 @@ func TestCloudflareEmbeddingResponseCompatibility(t *testing.T) {
 			assert.JSONEq(t, tt.body, w.Body.String())
 		})
 	}
+}
+
+func TestChannelTestRemoteDelegationToDataPlane(t *testing.T) {
+	rootID := setupChannelCreateTest(t)
+	ratio_setting.InitRatioSettings()
+	service.InitHttpClient()
+
+	prevInternal := common.InternalAPISecret
+	prevExplicit := common.SessionSecretExplicit
+	prevBatch := common.BatchUpdateEnabled
+	prevLogConsume := common.LogConsumeEnabled
+	t.Cleanup(func() {
+		common.InternalAPISecret = prevInternal
+		common.SessionSecretExplicit = prevExplicit
+		common.BatchUpdateEnabled = prevBatch
+		common.LogConsumeEnabled = prevLogConsume
+		SetChannelTestExecutor(nil)
+	})
+	common.InternalAPISecret = "channel-test-delegation-secret"
+	common.SessionSecretExplicit = false
+	common.BatchUpdateEnabled = false
+	common.LogConsumeEnabled = false
+
+	const upstreamSecretKey = "sk-upstream-channel-secret-should-not-leak"
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		assert.Equal(t, "Bearer "+upstreamSecretKey, r.Header.Get("Authorization"))
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"id":"chatcmpl-test","object":"chat.completion","model":"gpt-4o-mini","choices":[{"index":0,"message":{"role":"assistant","content":"ok"},"finish_reason":"stop"}],"usage":{"prompt_tokens":2,"completion_tokens":1,"total_tokens":3}}`))
+	}))
+	defer upstream.Close()
+
+	baseURL := upstream.URL
+	testModel := "gpt-4o-mini"
+	channel := &model.Channel{
+		Type:      constant.ChannelTypeOpenAI,
+		Name:      "remote-test-channel",
+		Key:       upstreamSecretKey,
+		Models:    testModel,
+		TestModel: &testModel,
+		BaseURL:   &baseURL,
+		Status:    common.ChannelStatusEnabled,
+		AutoBan:   lo.ToPtr(1),
+	}
+	require.NoError(t, model.DB.Create(channel).Error)
+
+	gin.SetMode(gin.TestMode)
+	dataPlaneEngine := gin.New()
+	dataPlaneEngine.POST(InternalChannelTestPath, middleware.InternalPlaneAuth(), InternalTestChannel)
+	dataPlaneServer := httptest.NewServer(dataPlaneEngine)
+	defer dataPlaneServer.Close()
+
+	SetChannelTestExecutor(NewRemoteChannelTestExecutor(dataPlaneServer.URL, dataPlaneServer.Client()))
+
+	t.Run("manual channel test executes on data plane without leaking key", func(t *testing.T) {
+		rec := httptest.NewRecorder()
+		c, _ := gin.CreateTestContext(rec)
+		c.Params = gin.Params{{Key: "id", Value: strconv.Itoa(channel.Id)}}
+		c.Request = httptest.NewRequest(http.MethodGet, "/api/channel/test/"+strconv.Itoa(channel.Id)+"?model=gpt-4o-mini", nil)
+		c.Set("id", rootID)
+
+		TestChannel(c)
+		require.Equal(t, http.StatusOK, rec.Code)
+		assert.NotContains(t, rec.Body.String(), upstreamSecretKey)
+
+		var payload map[string]any
+		require.NoError(t, common.Unmarshal(rec.Body.Bytes(), &payload))
+		assert.Equal(t, true, payload["success"])
+	})
+
+	t.Run("health check executes on data plane", func(t *testing.T) {
+		summary := performChannelTests(context.Background(), []*model.Channel{channel}, rootID, true, 1, nil)
+		assert.Equal(t, channelTestSummary{Tested: 1, Succeeded: 1}, summary)
+	})
+
+	t.Run("missing DATA_PLANE_URL returns explicit error and fails safe on health check", func(t *testing.T) {
+		SetChannelTestExecutor(NewRemoteChannelTestExecutor("", nil))
+		defer SetChannelTestExecutor(NewRemoteChannelTestExecutor(dataPlaneServer.URL, dataPlaneServer.Client()))
+
+		rec := httptest.NewRecorder()
+		c, _ := gin.CreateTestContext(rec)
+		c.Params = gin.Params{{Key: "id", Value: strconv.Itoa(channel.Id)}}
+		c.Request = httptest.NewRequest(http.MethodGet, "/api/channel/test/"+strconv.Itoa(channel.Id), nil)
+		c.Set("id", rootID)
+
+		TestChannel(c)
+		assert.Contains(t, rec.Body.String(), "DATA_PLANE_URL is not configured")
+
+		summary := performChannelTests(context.Background(), []*model.Channel{channel}, rootID, true, 1, nil)
+		assert.Equal(t, channelTestSummary{Tested: 1, Failed: 1}, summary)
+		reloaded, err := model.GetChannelById(channel.Id, false)
+		require.NoError(t, err)
+		assert.Equal(t, common.ChannelStatusEnabled, reloaded.Status)
+	})
+
+	t.Run("unsigned internal request to data plane is rejected", func(t *testing.T) {
+		resp, err := dataPlaneServer.Client().Post(dataPlaneServer.URL+InternalChannelTestPath, "application/json", strings.NewReader(`{"mode":"manual"}`))
+		require.NoError(t, err)
+		defer func() { _ = resp.Body.Close() }()
+		assert.Equal(t, http.StatusUnauthorized, resp.StatusCode)
+	})
 }

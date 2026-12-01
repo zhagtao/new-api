@@ -105,6 +105,8 @@ func textRequestViaResponses(c *gin.Context, info *relaycommon.RelayInfo, adapto
 			return nil, types.NewError(err, types.ErrorCodeChannelParamOverrideInvalid, types.ErrOptionWithSkipRetry())
 		}
 		request = &overriddenChatReq
+	} else {
+		return nil, types.NewError(relaycommon.CrossProtocolConversionDisabled(), types.ErrorCodeConvertRequestFailed, types.ErrOptionWithSkipRetry())
 	}
 
 	result, err := service.ConvertRequest(c, info, types.RelayFormatOpenAIResponses, request)
