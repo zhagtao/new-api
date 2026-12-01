@@ -296,7 +296,7 @@ export function ComboboxInput({
               width: dropdown.width,
             }}
             className={cn(
-              'bg-popover text-popover-foreground z-100 rounded-md border shadow-md',
+              'liquid-glass-overlay text-popover-foreground z-100 rounded-2xl',
               popupClassName
             )}
           >
@@ -315,7 +315,7 @@ export function ComboboxInput({
                     aria-selected={value === option.value}
                     data-highlighted={index === highlightedIndex}
                     className={cn(
-                      'relative flex cursor-pointer items-center gap-2 rounded-sm px-2 py-1.5 text-sm select-none',
+                      'relative flex cursor-pointer items-center gap-2 rounded-xl px-2 py-1.5 text-sm select-none',
                       index === highlightedIndex &&
                         'bg-accent text-accent-foreground',
                       value === option.value && 'font-medium'

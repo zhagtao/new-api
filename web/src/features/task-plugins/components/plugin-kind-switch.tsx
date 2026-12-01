@@ -36,9 +36,9 @@ type PluginKindSwitchProps = {
 
 /** A segmented switch: the chosen item is raised on a muted track. */
 export const SEGMENTED_SWITCH_CLASS =
-  'bg-muted h-8 max-w-full shrink-0 overflow-x-auto rounded-lg p-[3px]'
+  'liquid-glass-pill h-8 max-w-full shrink-0 overflow-x-auto rounded-full p-[3px]'
 export const SEGMENTED_SWITCH_ITEM_CLASS =
-  'text-muted-foreground hover:text-foreground aria-pressed:bg-background aria-pressed:text-foreground dark:aria-pressed:bg-input/40 h-full gap-1.5 rounded-md px-2.5 hover:bg-transparent aria-pressed:shadow-sm'
+  'text-muted-foreground hover:text-foreground aria-pressed:bg-(--glass-pill-active-bg) aria-pressed:text-foreground h-full gap-1.5 rounded-full px-2.5 hover:bg-transparent aria-pressed:shadow-xs'
 
 /** Task / Provider / Request processing, each with its plugin count. */
 export function PluginKindSwitch(props: PluginKindSwitchProps) {

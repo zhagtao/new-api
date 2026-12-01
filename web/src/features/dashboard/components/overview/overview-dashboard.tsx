@@ -239,7 +239,7 @@ function StartStepItem(props: {
       )}
       <span
         className={cn(
-          'bg-background relative z-10 flex size-8 shrink-0 items-center justify-center rounded-lg border shadow-xs',
+          'liquid-glass-pill relative z-10 flex size-8 shrink-0 items-center justify-center rounded-xl',
           props.step.completed && 'border-success/30 bg-success/10'
         )}
       >

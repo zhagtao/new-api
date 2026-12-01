@@ -389,7 +389,7 @@ export function VisualConditionTree(props: ConditionProps) {
             <SelectTrigger
               aria-label={t('Condition group')}
               size='sm'
-              className='bg-background w-36'
+              className='w-36'
             >
               <SelectValue />
             </SelectTrigger>

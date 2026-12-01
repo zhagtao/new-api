@@ -111,7 +111,7 @@ export function ChannelSortControl(props: {
       >
         <SelectTrigger
           aria-label={t('Sort channels by')}
-          className='bg-background min-w-24'
+          className='min-w-24'
         >
           <SelectValue />
         </SelectTrigger>

@@ -266,13 +266,13 @@ export function JsonCodeEditor({
   return (
     <div
       className={cn(
-        'border-input bg-background focus-within:border-ring focus-within:ring-ring/50 overflow-hidden rounded-lg border transition-colors focus-within:ring-3',
+        'liquid-glass-input focus-within:border-ring focus-within:ring-ring/50 overflow-hidden rounded-xl transition-colors focus-within:ring-3',
         className
       )}
       data-form-root={dataFormRoot}
       {...rootProps}
     >
-      <div className='bg-muted/30 flex h-8 items-center justify-between border-b px-2'>
+      <div className='border-(--glass-border) bg-(--glass-pill-bg) flex h-8 items-center justify-between border-b px-2'>
         <div className='text-muted-foreground flex min-w-0 items-center gap-1.5 text-xs font-medium'>
           <Braces className='h-3.5 w-3.5' aria-hidden='true' />
           <span>{t('JSON')}</span>
@@ -320,7 +320,7 @@ export function JsonCodeEditor({
       </div>
       <div
         className={cn(
-          'bg-background relative overflow-hidden pl-2',
+          'relative overflow-hidden bg-transparent pl-2',
           'has-[textarea:disabled]:bg-input/30 has-[textarea:disabled]:opacity-70',
           heightClassName
         )}

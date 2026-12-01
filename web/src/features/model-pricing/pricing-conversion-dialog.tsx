@@ -189,7 +189,7 @@ export function PricingConversionDialog(props: {
               </h4>
               <CopyButton value={props.preview.expression} />
             </div>
-            <pre className='bg-background rounded-md border p-3 text-xs break-words whitespace-pre-wrap'>
+            <pre className='bg-(--glass-input-bg) border-(--glass-border) rounded-xl border p-3 text-xs break-words whitespace-pre-wrap'>
               <code>{props.preview.expression}</code>
             </pre>
           </div>

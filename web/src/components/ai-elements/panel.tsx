@@ -26,7 +26,7 @@ type PanelProps = ComponentProps<typeof PanelPrimitive>
 export const Panel = ({ className, ...props }: PanelProps) => (
   <PanelPrimitive
     className={cn(
-      'bg-card m-4 overflow-hidden rounded-md border p-1',
+      'liquid-glass-chrome m-4 overflow-hidden rounded-xl p-1',
       className
     )}
     {...props}

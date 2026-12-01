@@ -178,12 +178,12 @@ export function ChannelPriorityDemo(props: {
                 ease: [0.22, 1, 0.36, 1],
               }}
               className={cn(
-                'bg-background absolute top-3 left-3 flex min-w-0 rounded-lg border',
+                'liquid-glass-card absolute top-3 left-3 flex min-w-0 rounded-xl',
                 layout,
                 peer && 'border-primary bg-primary/5',
                 target && same && 'border-primary',
                 target && !same && 'border-amber-500',
-                lifted && 'bg-background z-10 shadow-lg',
+                lifted && 'z-10 shadow-lg',
                 lifted && same && 'border-primary',
                 name === 'C' &&
                   !same &&

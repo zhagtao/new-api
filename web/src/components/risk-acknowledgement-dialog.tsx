@@ -235,11 +235,11 @@ export function RiskAcknowledgementDialog({
           ) : null}
 
           {requiredTextToDisplay ? (
-            <div className='border-destructive/30 bg-destructive/5 space-y-3 rounded-lg border p-3 sm:p-4'>
+            <div className='border-destructive/30 bg-destructive/5 space-y-3 rounded-xl border p-3 sm:p-4'>
               <Label className='text-sm font-medium'>
                 {inputPrompt ?? t('Please type the following text to confirm:')}
               </Label>
-              <div className='bg-background border-border rounded-md border px-3 py-2 font-mono text-sm leading-6 break-words whitespace-pre-wrap'>
+              <div className='bg-(--glass-input-bg) border-(--glass-border) rounded-xl border px-3 py-2 font-mono text-sm leading-6 break-words whitespace-pre-wrap'>
                 {requiredTextToDisplay}
               </div>
               {hasSegmentedRequiredText ? (
@@ -249,7 +249,7 @@ export function RiskAcknowledgementDialog({
                       <span
                         // oxlint-disable-next-line react/no-array-index-key -- Punctuation can repeat in the fixed sentence order.
                         key={`static-${index}`}
-                        className='text-muted-foreground bg-background/70 border-border w-fit rounded-md border px-2 py-1.5 font-mono text-sm select-none'
+                        className='text-muted-foreground bg-(--glass-input-bg) border-(--glass-border) w-fit rounded-lg border px-2 py-1.5 font-mono text-sm select-none'
                       >
                         {part.text}
                       </span>

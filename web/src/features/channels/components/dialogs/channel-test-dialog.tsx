@@ -316,7 +316,7 @@ function getTestTableColumnClass(columnId: string) {
     case 'result':
       return 'w-80 min-w-80 max-w-80 whitespace-normal'
     case 'actions':
-      return 'bg-popover w-px whitespace-nowrap'
+      return 'bg-(--glass-overlay-bg) backdrop-blur-md w-px whitespace-nowrap'
     default:
       return undefined
   }
@@ -1138,7 +1138,7 @@ function ChannelTestDialogContent({
                   {
                     columnId: 'actions',
                     side: 'right',
-                    cellClassName: 'bg-popover',
+                    cellClassName: 'bg-(--glass-overlay-bg) backdrop-blur-md',
                   },
                 ]}
                 colgroup={

@@ -66,7 +66,7 @@ export function AutoGroupOrderItem(props: AutoGroupOrderItemProps) {
       dragListener={false}
       dragMomentum={false}
       dragControls={dragControls}
-      className='bg-background relative flex min-w-0 items-center gap-2 rounded-lg border p-2'
+      className='liquid-glass-card relative flex min-w-0 items-center gap-2 rounded-xl p-2'
     >
       <Button
         type='button'
