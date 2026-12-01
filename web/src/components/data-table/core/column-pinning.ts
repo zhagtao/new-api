@@ -69,7 +69,7 @@ function getPinnedColumnClassName(
     edgeClassName,
     kind === 'header'
       ? '[background-color:var(--table-header-bg,var(--table-header))] group-hover:[background-color:var(--table-header-hover)] z-30'
-      : 'bg-background z-10 group-hover:[background-color:color-mix(in_oklch,var(--muted)_50%,var(--background))] group-data-[state=selected]:bg-muted',
+      : 'bg-(--glass-overlay-bg) z-10 group-hover:bg-(--glass-card-hover-bg) group-data-[state=selected]:bg-(--glass-pill-active-bg)',
     pinnedColumn.className,
     kind === 'header'
       ? pinnedColumn.headerClassName

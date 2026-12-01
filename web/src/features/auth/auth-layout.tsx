@@ -19,6 +19,9 @@ For commercial licensing, please contact support@quantumnous.com
 import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 
+import { LanguageSwitcher } from '@/components/language-switcher'
+import { GlassSurface } from '@/components/liquid-glass'
+import { ThemeSwitch } from '@/components/theme-switch'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useSystemConfig } from '@/hooks/use-system-config'
 
@@ -26,38 +29,61 @@ type AuthLayoutProps = {
   children: React.ReactNode
 }
 
-export function AuthLayout({ children }: AuthLayoutProps) {
+export function AuthLayout(props: AuthLayoutProps) {
   const { t } = useTranslation()
   const { systemName, logo, loading } = useSystemConfig()
 
   return (
-    <div className='relative grid h-svh max-w-none'>
-      <Link
-        to='/'
-        className='absolute top-4 left-4 z-10 flex items-center gap-2 transition-opacity hover:opacity-80 sm:top-8 sm:left-8'
-      >
-        <div className='relative h-8 w-8'>
+    <div className='relative flex min-h-svh w-full flex-col justify-between overflow-x-clip px-4 py-5 sm:px-6 sm:py-7'>
+      {/* Top floating glass utility island */}
+      <header className='mx-auto flex w-full max-w-5xl items-center justify-between gap-3'>
+        <Link
+          to='/'
+          className='liquid-glass-pill group flex items-center gap-2.5 rounded-full py-1.5 pr-4 pl-2 transition-all duration-200 hover:-translate-y-0.5'
+        >
+          <div className='relative size-7 shrink-0 overflow-hidden rounded-full'>
+            {loading ? (
+              <Skeleton className='absolute inset-0 rounded-full' />
+            ) : (
+              <img
+                src={logo}
+                alt={t('Logo')}
+                className='size-7 rounded-full object-cover transition-transform duration-300 group-hover:scale-105'
+              />
+            )}
+          </div>
           {loading ? (
-            <Skeleton className='absolute inset-0 rounded-full' />
+            <Skeleton className='h-4 w-20 rounded-full' />
           ) : (
-            <img
-              src={logo}
-              alt={t('Logo')}
-              className='h-8 w-8 rounded-full object-cover'
-            />
+            <span className='max-w-44 truncate text-sm font-semibold tracking-tight'>
+              {systemName}
+            </span>
           )}
+        </Link>
+
+        <GlassSurface
+          variant='pill'
+          className='flex items-center gap-1 px-1.5 py-1'
+        >
+          <LanguageSwitcher />
+          <ThemeSwitch />
+        </GlassSurface>
+      </header>
+
+      {/* Centered sculptural Liquid Glass prism container */}
+      <main className='my-auto flex w-full items-center justify-center py-8'>
+        <div className='relative w-full max-w-[468px]'>
+          <div
+            aria-hidden='true'
+            className='from-foreground/8 to-foreground/4 pointer-events-none absolute -inset-3 -z-10 rounded-[36px] bg-gradient-to-br via-transparent opacity-60 blur-2xl dark:opacity-45'
+          />
+          <GlassSurface variant='chrome' className='rounded-[28px] p-6 sm:p-8'>
+            {props.children}
+          </GlassSurface>
         </div>
-        {loading ? (
-          <Skeleton className='h-6 w-24' />
-        ) : (
-          <h1 className='text-xl font-medium'>{systemName}</h1>
-        )}
-      </Link>
-      <div className='container flex items-center pt-16 sm:pt-0'>
-        <div className='mx-auto flex w-full flex-col justify-center space-y-2 px-4 py-8 sm:w-[480px] sm:p-8'>
-          {children}
-        </div>
-      </div>
+      </main>
+
+      <div aria-hidden='true' className='h-4' />
     </div>
   )
 }

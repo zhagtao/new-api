@@ -212,7 +212,7 @@ export function MarketShareSection(props: MarketShareSectionProps) {
   const right = visible.slice(half)
 
   return (
-    <section className='bg-card overflow-hidden rounded-lg border'>
+    <section className='liquid-glass-card overflow-hidden rounded-2xl'>
       {/* Chart block ----------------------------------------------------- */}
       <header className='px-5 py-4'>
         <h2 className='text-foreground inline-flex items-center gap-2 text-base font-semibold'>
@@ -245,7 +245,7 @@ export function MarketShareSection(props: MarketShareSectionProps) {
       </div>
 
       {/* Vendor list block ----------------------------------------------- */}
-      <div className='border-t'>
+      <div className='border-t border-(--glass-border)'>
         <header className='px-5 pt-4 pb-2'>
           <h3 className='text-foreground text-sm font-semibold'>
             {t('By model author')}

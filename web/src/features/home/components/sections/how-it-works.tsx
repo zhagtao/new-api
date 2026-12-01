@@ -20,6 +20,7 @@ import { Settings, Zap, BarChart3 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { AnimateInView } from '@/components/animate-in-view'
+import { GlassSurface } from '@/components/liquid-glass'
 
 export function HowItWorks() {
   const { t } = useTranslation()
@@ -50,10 +51,10 @@ export function HowItWorks() {
   ]
 
   return (
-    <section className='border-border/40 relative z-10 border-t px-6 py-24 md:py-32'>
+    <section className='relative z-10 px-4 py-20 sm:px-6 md:py-28'>
       <div className='mx-auto max-w-6xl'>
-        <AnimateInView className='mb-16 text-center md:mb-20'>
-          <p className='text-muted-foreground mb-3 text-xs font-medium tracking-widest uppercase'>
+        <AnimateInView className='mb-14 text-center md:mb-16'>
+          <p className='text-muted-foreground mb-3 text-xs font-semibold tracking-[0.16em] uppercase'>
             {t('How It Works')}
           </p>
           <h2 className='text-2xl font-bold tracking-tight md:text-3xl'>
@@ -61,26 +62,27 @@ export function HowItWorks() {
           </h2>
         </AnimateInView>
 
-        <div className='grid gap-8 md:grid-cols-3 md:gap-12'>
+        <div className='grid gap-5 md:grid-cols-3 md:gap-6'>
           {steps.map((step, i) => (
-            <AnimateInView
-              key={step.num}
-              delay={i * 150}
-              animation='fade-up'
-              className='relative flex flex-col items-center text-center'
-            >
-              <div className='relative mb-6'>
-                <div className='text-muted-foreground border-border/50 bg-muted/30 flex size-16 items-center justify-center rounded-2xl border transition-colors'>
-                  {step.icon}
+            <AnimateInView key={step.num} delay={i * 150} animation='fade-up'>
+              <GlassSurface
+                variant='card'
+                interactive
+                className='relative flex h-full flex-col items-center rounded-[26px] p-8 text-center'
+              >
+                <div className='relative mb-6'>
+                  <div className='liquid-glass-pill text-foreground/85 flex size-16 items-center justify-center rounded-2xl'>
+                    {step.icon}
+                  </div>
+                  <div className='bg-primary text-primary-foreground absolute -top-2 -right-2 flex size-6 items-center justify-center rounded-full text-xs font-bold shadow-[inset_0_1px_0_oklch(1_0_0/30%)]'>
+                    {step.num}
+                  </div>
                 </div>
-                <div className='bg-foreground text-background absolute -top-2 -right-2 flex size-6 items-center justify-center rounded-full text-xs font-bold'>
-                  {step.num}
-                </div>
-              </div>
-              <h3 className='mb-2 text-base font-semibold'>{step.title}</h3>
-              <p className='text-muted-foreground max-w-[240px] text-sm leading-relaxed'>
-                {step.desc}
-              </p>
+                <h3 className='mb-2 text-base font-semibold'>{step.title}</h3>
+                <p className='text-muted-foreground max-w-[240px] text-sm leading-relaxed'>
+                  {step.desc}
+                </p>
+              </GlassSurface>
             </AnimateInView>
           ))}
         </div>

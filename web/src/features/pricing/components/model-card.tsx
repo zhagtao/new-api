@@ -270,11 +270,11 @@ export const ModelCard = memo(function ModelCard(props: ModelCardProps) {
   }
 
   return (
-    <Card className='hover:ring-foreground/20 h-full min-w-0 gap-3 transition-colors'>
+    <Card className='h-full min-w-0 gap-3 rounded-2xl transition-colors hover:border-(--glass-border-strong)'>
       <CardHeader className='flex flex-row items-start gap-3'>
         <div
           aria-hidden
-          className='bg-muted/50 flex size-10 shrink-0 items-center justify-center rounded-lg'
+          className='liquid-glass-pill flex size-10 shrink-0 items-center justify-center rounded-xl'
         >
           {modelIcon || (
             <span className='text-muted-foreground text-sm font-bold'>
@@ -400,7 +400,7 @@ export const ModelCard = memo(function ModelCard(props: ModelCardProps) {
       <CardFooter className='mt-auto border-0 bg-transparent pt-0'>
         <ModelPerfBadge
           perf={props.perf}
-          className='border-border/60 border-t pt-2'
+          className='border-t border-(--glass-border) pt-2'
         >
           <Button
             variant='ghost'

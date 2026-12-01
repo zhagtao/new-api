@@ -50,9 +50,10 @@ export function AuthenticatedLayout(props: AuthenticatedLayoutProps) {
             <SidebarInset
               className={cn(
                 '@container/content',
-                'h-[calc(100svh-var(--app-header-height,0px))]',
-                'min-h-0 overflow-hidden',
-                'peer-data-[variant=inset]:h-[calc(100svh-var(--app-header-height,0px)-(var(--spacing)*4))]'
+                'h-[calc(100svh-var(--app-header-height,3.75rem)-1rem)] sm:h-[calc(100svh-var(--app-header-height,3.75rem)-1.25rem)]',
+                'mx-2 mt-2 mb-2 min-h-0 overflow-hidden rounded-[22px] sm:mx-3 sm:mt-2.5 sm:mb-2.5 sm:rounded-[26px]',
+                'md:peer-data-[variant=floating]:ml-0 md:peer-data-[variant=inset]:ml-0',
+                'md:peer-data-[state=collapsed]:peer-data-[collapsible=offcanvas]:ml-3'
               )}
             >
               {props.children ?? <AnimatedOutlet />}

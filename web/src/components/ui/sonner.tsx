@@ -74,11 +74,14 @@ const Toaster = (props: ToasterProps) => {
           />
         ),
       }}
+      toastOptions={{
+        className: 'liquid-glass-overlay rounded-2xl',
+      }}
       style={
         {
-          '--normal-bg': 'var(--popover)',
+          '--normal-bg': 'var(--glass-overlay-bg)',
           '--normal-text': 'var(--popover-foreground)',
-          '--normal-border': 'var(--border)',
+          '--normal-border': 'var(--glass-border-strong)',
           '--success-bg':
             'color-mix(in oklch, var(--success) 16%, var(--popover))',
           '--success-border':

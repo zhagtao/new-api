@@ -25,7 +25,9 @@ import { toast } from 'sonner'
 
 import { ErrorState } from '@/components/error-state'
 import { LanguageSwitcher } from '@/components/language-switcher'
+import { GlassSurface } from '@/components/liquid-glass'
 import { LoadingState } from '@/components/loading-state'
+import { ThemeSwitch } from '@/components/theme-switch'
 import {
   Card,
   CardContent,
@@ -283,11 +285,17 @@ export function SetupWizard() {
   }
 
   return (
-    <div className='bg-muted/40 relative min-h-svh py-10'>
-      <div className='absolute top-4 right-4 sm:top-6 sm:right-6'>
-        <LanguageSwitcher />
+    <div className='relative min-h-svh py-10'>
+      <div className='fixed top-4 right-4 z-30 sm:top-6 sm:right-6'>
+        <GlassSurface
+          variant='pill'
+          className='flex items-center gap-1 px-1.5 py-1'
+        >
+          <LanguageSwitcher />
+          <ThemeSwitch />
+        </GlassSurface>
       </div>
-      <div className='container mx-auto flex max-w-5xl flex-col gap-8 px-4 sm:px-6'>
+      <div className='container mx-auto flex max-w-5xl flex-col gap-8 px-4 pt-6 sm:px-6 sm:pt-4'>
         <div className='flex flex-col items-center gap-3'>
           <div className='relative h-12 w-12'>
             {systemConfigLoading ? (
@@ -301,7 +309,7 @@ export function SetupWizard() {
             )}
           </div>
           {systemConfigLoading ? (
-            <Skeleton className='h-7 w-40' />
+            <Skeleton className='h-7 w-40 rounded-full' />
           ) : (
             <h1 className='text-2xl font-semibold tracking-tight'>
               {t('Initialize')} {systemName}
@@ -314,7 +322,7 @@ export function SetupWizard() {
           </p>
         </div>
 
-        <Card className='shadow-lg'>
+        <Card className='rounded-[28px]'>
           <CardHeader className='space-y-2'>
             <CardTitle className='text-xl font-semibold'>
               {t('System setup wizard')}
@@ -332,12 +340,17 @@ export function SetupWizard() {
                 return (
                   <li
                     key={step.titleKey}
-                    className={cn('rounded-xl border p-3', {
-                      'border-primary ring-primary/20 ring-2': isActive,
-                      'border-primary/40 bg-primary/5':
-                        !isActive && isCompleted,
-                      'border-muted bg-card': !isActive && !isCompleted,
-                    })}
+                    className={cn(
+                      'rounded-2xl border p-3.5 transition-colors',
+                      {
+                        'border-(--glass-border-strong) bg-(--glass-pill-active-bg) shadow-xs':
+                          isActive,
+                        'border-(--glass-border) bg-(--glass-pill-bg)':
+                          !isActive && isCompleted,
+                        'border-(--glass-border) bg-(--glass-input-bg)':
+                          !isActive && !isCompleted,
+                      }
+                    )}
                   >
                     <div className='flex items-start gap-3'>
                       <span

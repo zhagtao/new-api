@@ -22,29 +22,29 @@ import type { ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 
 const iconBadgeVariants = cva(
-  'flex shrink-0 items-center justify-center [&>svg]:shrink-0',
+  'flex shrink-0 items-center justify-center border border-(--glass-border) shadow-[inset_0_1px_0_oklch(1_0_0/30%)] dark:shadow-[inset_0_1px_0_oklch(1_0_0/12%)] [&>svg]:shrink-0',
   {
     variants: {
       tone: {
-        neutral: 'bg-muted text-muted-foreground',
-        primary: 'bg-primary/10 text-primary',
-        success: 'bg-success/10 text-success',
-        warning: 'bg-warning/10 text-warning',
-        info: 'bg-info/10 text-info',
-        destructive: 'bg-destructive/10 text-destructive',
-        'chart-1': 'bg-chart-1/10 text-chart-1',
-        'chart-2': 'bg-chart-2/10 text-chart-2',
-        'chart-3': 'bg-chart-3/10 text-chart-3',
-        'chart-4': 'bg-chart-4/10 text-chart-4',
-        'chart-5': 'bg-chart-5/10 text-chart-5',
+        neutral: 'bg-(--glass-pill-bg) text-muted-foreground',
+        primary: 'border-primary/20 bg-primary/12 text-primary',
+        success: 'border-success/20 bg-success/12 text-success',
+        warning: 'border-warning/20 bg-warning/12 text-warning',
+        info: 'border-info/20 bg-info/12 text-info',
+        destructive: 'border-destructive/20 bg-destructive/12 text-destructive',
+        'chart-1': 'border-chart-1/20 bg-chart-1/12 text-chart-1',
+        'chart-2': 'border-chart-2/20 bg-chart-2/12 text-chart-2',
+        'chart-3': 'border-chart-3/20 bg-chart-3/12 text-chart-3',
+        'chart-4': 'border-chart-4/20 bg-chart-4/12 text-chart-4',
+        'chart-5': 'border-chart-5/20 bg-chart-5/12 text-chart-5',
       },
       size: {
         xs: 'size-5 rounded-md [&>svg]:size-3',
-        sm: 'size-7 rounded-md [&>svg]:size-3.5',
-        md: 'size-8 rounded-lg [&>svg]:size-4',
-        title: 'size-8 rounded-lg sm:size-9 [&>svg]:size-4',
-        lg: 'size-10 rounded-xl [&>svg]:size-5',
-        stat: 'size-5 rounded-md sm:size-7 [&>svg]:size-3 sm:[&>svg]:size-3.5',
+        sm: 'size-7 rounded-lg [&>svg]:size-3.5',
+        md: 'size-8 rounded-xl [&>svg]:size-4',
+        title: 'size-8 rounded-xl sm:size-9 [&>svg]:size-4',
+        lg: 'size-10 rounded-2xl [&>svg]:size-5',
+        stat: 'size-5 rounded-md sm:size-7 sm:rounded-lg [&>svg]:size-3 sm:[&>svg]:size-3.5',
       },
     },
     defaultVariants: {

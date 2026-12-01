@@ -54,11 +54,11 @@ export function RankingsHero(props: RankingsHeroProps) {
         </p>
       </div>
 
-      {/* Underline tabs for period — clean and unobtrusive. */}
+      {/* Liquid Glass segmented pill tabs for period */}
       <div
         role='tablist'
         aria-label={t('Period')}
-        className='border-border/60 flex items-center border-b'
+        className='liquid-glass-input inline-flex w-fit items-center gap-1 rounded-full p-1'
       >
         {PERIODS.map((p) => {
           const isActive = props.period === p.id
@@ -70,20 +70,13 @@ export function RankingsHero(props: RankingsHeroProps) {
               aria-selected={isActive}
               onClick={() => props.onPeriodChange(p.id)}
               className={cn(
-                'focus-visible:ring-ring/40 relative -mb-px rounded-sm px-3 py-2 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none',
+                'focus-visible:ring-ring/40 relative rounded-full px-4 py-1.5 text-sm font-medium transition-all focus-visible:ring-2 focus-visible:outline-none',
                 isActive
-                  ? 'text-foreground'
+                  ? 'bg-(--glass-pill-active-bg) text-foreground shadow-[inset_0_1px_0_0_var(--glass-rim-highlight),var(--glass-shadow-sm)]'
                   : 'text-muted-foreground hover:text-foreground'
               )}
             >
               {t(p.labelKey)}
-              <span
-                aria-hidden
-                className={cn(
-                  'bg-foreground absolute inset-x-3 -bottom-px h-[2px] rounded-full transition-opacity',
-                  isActive ? 'opacity-100' : 'opacity-0'
-                )}
-              />
             </button>
           )
         })}

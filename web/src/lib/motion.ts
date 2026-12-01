@@ -19,6 +19,8 @@ For commercial licensing, please contact support@quantumnous.com
 import type { Transition, Variants } from 'motion/react'
 
 const EASE_OUT_CUBIC = [0.33, 1, 0.68, 1] as const
+const EASE_APPLE_FAST_OUT = [0, 0, 0.5, 1] as const
+const EASE_APPLE_OVERSHOOT = [0.34, 1.56, 0.64, 1] as const
 
 const DURATION = {
   instant: 0,
@@ -31,22 +33,21 @@ export const MOTION_TRANSITION: Record<string, Transition> = {
   default: { duration: DURATION.normal, ease: EASE_OUT_CUBIC },
   fast: { duration: DURATION.fast, ease: EASE_OUT_CUBIC },
   slow: { duration: DURATION.slow, ease: EASE_OUT_CUBIC },
+  appleEase: { duration: 0.7, ease: EASE_OUT_CUBIC },
+  appleFastOut: { duration: 0.3, ease: EASE_APPLE_FAST_OUT },
+  appleOvershoot: { duration: 0.45, ease: EASE_APPLE_OVERSHOOT },
   spring: { type: 'spring', damping: 20, stiffness: 300 },
+  liquidSpring: { type: 'spring', stiffness: 380, damping: 30, mass: 0.8 },
+  liquidPill: { type: 'spring', stiffness: 440, damping: 34, mass: 0.7 },
+  liquidFloat: { type: 'spring', stiffness: 300, damping: 26 },
   none: { duration: DURATION.instant },
 }
 
 export const MOTION_VARIANTS = {
   pageEnter: {
-    initial: { opacity: 0, y: 8, filter: 'blur(4px)' },
-    animate: {
-      opacity: 1,
-      y: 0,
-      // Exact zero blur can blank the page on some Android renderers.
-      // Preserve the blur animation, then release the filter after it finishes.
-      filter: 'blur(0.01px)',
-      transitionEnd: { filter: 'none' },
-    },
-    exit: { opacity: 0, y: -4, filter: 'blur(2px)' },
+    initial: { opacity: 0, y: 14 },
+    animate: { opacity: 1, y: 0 },
+    exit: { opacity: 0, y: -6 },
   },
   fadeIn: {
     initial: { opacity: 0 },
@@ -105,16 +106,16 @@ export const TABLE_ROW_VARIANTS: Variants = {
 
 export const CARD_STAGGER_VARIANTS: Variants = {
   initial: {},
-  animate: { transition: { staggerChildren: 0.05 } },
+  animate: { transition: { staggerChildren: 0.08 } },
 }
 
 export const CARD_ITEM_VARIANTS: Variants = {
-  initial: { opacity: 0, y: 12, scale: 0.98 },
+  initial: { opacity: 0, y: 20, scale: 0.985 },
   animate: {
     opacity: 1,
     y: 0,
     scale: 1,
-    transition: MOTION_TRANSITION.default,
+    transition: { duration: 0.55, ease: EASE_OUT_CUBIC },
   },
 }
 

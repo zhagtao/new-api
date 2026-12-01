@@ -79,7 +79,10 @@ export function Security() {
             aria-labelledby='security-authentication'
             className='space-y-3'
           >
-            <h3 id='security-authentication' className='text-sm font-semibold'>
+            <h3
+              id='security-authentication'
+              className='text-muted-foreground text-xs font-semibold tracking-[0.14em] uppercase'
+            >
               {t('Login & Authentication')}
             </h3>
             <AccountActionCard
@@ -101,14 +104,20 @@ export function Security() {
             </TitledCard>
           </section>
           <section aria-labelledby='security-access' className='space-y-4'>
-            <h3 id='security-access' className='text-sm font-semibold'>
+            <h3
+              id='security-access'
+              className='text-muted-foreground text-xs font-semibold tracking-[0.14em] uppercase'
+            >
               {t('Sessions & Access')}
             </h3>
             <LoginSessionsCard />
             <AccessTokensCard />
           </section>
           <section aria-labelledby='security-account' className='space-y-4'>
-            <h3 id='security-account' className='text-sm font-semibold'>
+            <h3
+              id='security-account'
+              className='text-muted-foreground text-xs font-semibold tracking-[0.14em] uppercase'
+            >
               {t('Account Actions')}
             </h3>
             <AccountActionCard action='delete' username={profile.username} />

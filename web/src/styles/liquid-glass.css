@@ -1,0 +1,419 @@
+/*
+Copyright (C) 2023-2026 QuantumNous
+
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU Affero General Public License as
+published by the Free Software Foundation, either version 3 of the
+License, or (at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+GNU Affero General Public License for more details.
+
+You should have received a copy of the GNU Affero General Public License
+along with this program. If not, see <https://www.gnu.org/licenses/>.
+
+For commercial licensing, please contact support@quantumnous.com
+*/
+/*
+ * Apple Liquid Glass Optical Engine
+ *
+ * 5-tier optical elevation system:
+ *   1. canvas  — AmbientBackdrop flowing prism orbs
+ *   2. stage   — Main floating workspace container
+ *   3. card    — Content Bento tiles & cards
+ *   4. chrome  — Floating header islands, glass sidebar rail & composer dock
+ *   5. overlay — High-clarity dialogs, sheets, popovers, dropdowns & menus
+ */
+
+:root {
+  --glass-blur-sm: 12px;
+  --glass-blur-md: 20px;
+  --glass-blur-lg: 28px;
+  --glass-blur-xl: 36px;
+  --glass-saturate: 185%;
+
+  /* Ambient canvas defaults (Glacier — Apple #F5F5F7 daylight gallery canvas) */
+  --glass-canvas-bg: oklch(0.97 0.002 264);
+  --glass-orb-1: oklch(1 0 0 / 98%);
+  --glass-orb-2: oklch(0.985 0.005 245 / 72%);
+  --glass-orb-3: oklch(0.965 0.005 215 / 45%);
+
+  /* 5-tier optical surfaces (Light) */
+  --glass-stage-bg: oklch(1 0 0 / 84%);
+  --glass-card-bg: oklch(1 0 0 / 88%);
+  --glass-card-hover-bg: oklch(1 0 0 / 97%);
+  --glass-chrome-bg: oklch(1 0 0 / 82%);
+  --glass-pill-bg: oklch(0.932 0.004 264 / 72%);
+  --glass-pill-active-bg: oklch(1 0 0 / 98%);
+  --glass-overlay-bg: oklch(1 0 0 / 92%);
+  --glass-input-bg: oklch(0.945 0.003 264 / 72%);
+  --glass-input-focus-bg: oklch(1 0 0 / 96%);
+
+  /* Specular rims & borders (Light) */
+  --glass-border: oklch(0.2 0.004 264 / 9%);
+  --glass-border-strong: oklch(0.2 0.004 264 / 15%);
+  --glass-rim-highlight: oklch(1 0 0 / 94%);
+  --glass-rim-bottom: oklch(0.2 0.004 264 / 5%);
+  --glass-sheen-color: oklch(1 0 0 / 56%);
+
+  /* Elevation shadows (Light — soft Apple tile elevation) */
+  --glass-shadow-sm:
+    0 2px 10px -2px oklch(0 0 0 / 5%), 0 1px 2px oklch(0 0 0 / 3%);
+  --glass-shadow-md:
+    8px 8px 16px 0 oklch(0 0 0 / 6%), 0 2px 6px -1px oklch(0 0 0 / 4%);
+  --glass-shadow-lg:
+    0 20px 50px -14px oklch(0 0 0 / 10%), 0 4px 12px -2px oklch(0 0 0 / 5%);
+  --glass-shadow-overlay:
+    0 24px 64px -12px oklch(0 0 0 / 14%), 0 6px 18px -4px oklch(0 0 0 / 7%);
+}
+
+.dark {
+  /* Ambient canvas defaults (Glacier Dark — lifted Apple charcoal glass) */
+  --glass-canvas-bg: oklch(0.185 0.003 264);
+  --glass-orb-1: oklch(0.38 0.006 264 / 44%);
+  --glass-orb-2: oklch(0.34 0.006 230 / 34%);
+  --glass-orb-3: oklch(0.32 0.006 75 / 26%);
+
+  /* 5-tier optical surfaces (Dark) */
+  --glass-stage-bg: oklch(0.225 0.004 264 / 80%);
+  --glass-card-bg: oklch(0.265 0.004 264 / 74%);
+  --glass-card-hover-bg: oklch(0.305 0.005 264 / 82%);
+  --glass-chrome-bg: oklch(0.245 0.004 264 / 80%);
+  --glass-pill-bg: oklch(0.31 0.004 264 / 62%);
+  --glass-pill-active-bg: oklch(0.39 0.005 264 / 94%);
+  --glass-overlay-bg: oklch(0.24 0.004 264 / 90%);
+  --glass-input-bg: oklch(0.21 0.003 264 / 72%);
+  --glass-input-focus-bg: oklch(0.255 0.004 264 / 88%);
+
+  /* Specular rims & borders (Dark) */
+  --glass-border: oklch(1 0 0 / 13%);
+  --glass-border-strong: oklch(1 0 0 / 23%);
+  --glass-rim-highlight: oklch(1 0 0 / 22%);
+  --glass-rim-bottom: oklch(0 0 0 / 28%);
+  --glass-sheen-color: oklch(1 0 0 / 11%);
+
+  /* Elevation shadows (Dark) */
+  --glass-shadow-sm:
+    0 4px 14px -4px oklch(0 0 0 / 32%), 0 1px 3px oklch(0 0 0 / 20%);
+  --glass-shadow-md:
+    0 12px 30px -10px oklch(0 0 0 / 40%), 0 3px 10px -2px oklch(0 0 0 / 24%);
+  --glass-shadow-lg:
+    0 22px 54px -14px oklch(0 0 0 / 48%), 0 6px 16px -4px oklch(0 0 0 / 30%);
+  --glass-shadow-overlay:
+    0 26px 64px -12px oklch(0 0 0 / 56%), 0 8px 24px -4px oklch(0 0 0 / 36%);
+}
+
+/* ── Ambient Atmosphere Presets ───────────────────────────────────────── */
+[data-glass-ambient='aurora'] {
+  --glass-canvas-bg: oklch(0.968 0.004 170);
+  --glass-orb-1: oklch(0.9 0.055 162 / 46%);
+  --glass-orb-2: oklch(0.93 0.025 200 / 44%);
+  --glass-orb-3: oklch(0.96 0.015 75 / 42%);
+}
+.dark [data-glass-ambient='aurora'] {
+  --glass-canvas-bg: oklch(0.185 0.006 185);
+  --glass-orb-1: oklch(0.4 0.075 164 / 32%);
+  --glass-orb-2: oklch(0.36 0.035 205 / 30%);
+  --glass-orb-3: oklch(0.34 0.03 75 / 24%);
+}
+
+[data-glass-ambient='champagne'] {
+  --glass-canvas-bg: oklch(0.972 0.005 75);
+  --glass-orb-1: oklch(0.92 0.045 72 / 48%);
+  --glass-orb-2: oklch(0.91 0.04 38 / 36%);
+  --glass-orb-3: oklch(0.98 0.008 85 / 56%);
+}
+.dark [data-glass-ambient='champagne'] {
+  --glass-canvas-bg: oklch(0.19 0.006 52);
+  --glass-orb-1: oklch(0.41 0.06 65 / 30%);
+  --glass-orb-2: oklch(0.37 0.055 34 / 26%);
+  --glass-orb-3: oklch(0.32 0.015 80 / 24%);
+}
+
+[data-glass-ambient='obsidian'] {
+  --glass-canvas-bg: oklch(0.962 0.002 264);
+  --glass-orb-1: oklch(0.89 0.004 264 / 42%);
+  --glass-orb-2: oklch(0.99 0.001 264 / 70%);
+  --glass-orb-3: oklch(0.92 0.003 264 / 36%);
+}
+.dark [data-glass-ambient='obsidian'] {
+  --glass-canvas-bg: oklch(0.165 0.002 264);
+  --glass-orb-1: oklch(0.34 0.004 264 / 36%);
+  --glass-orb-2: oklch(0.28 0.003 264 / 30%);
+  --glass-orb-3: oklch(0.38 0.005 80 / 22%);
+}
+
+[data-glass-ambient='minimal'] {
+  --glass-canvas-bg: oklch(0.972 0.002 264);
+  --glass-orb-1: transparent;
+  --glass-orb-2: transparent;
+  --glass-orb-3: transparent;
+}
+.dark [data-glass-ambient='minimal'] {
+  --glass-canvas-bg: oklch(0.188 0.003 264);
+  --glass-orb-1: transparent;
+  --glass-orb-2: transparent;
+  --glass-orb-3: transparent;
+}
+
+/* ── Glass Material Modes ─────────────────────────────────────────────── */
+[data-glass-material='frosted'] {
+  --glass-blur-sm: 16px;
+  --glass-blur-md: 24px;
+  --glass-blur-lg: 32px;
+  --glass-blur-xl: 40px;
+  --glass-saturate: 135%;
+  --glass-stage-bg: oklch(1 0 0 / 90%);
+  --glass-card-bg: oklch(1 0 0 / 92%);
+  --glass-card-hover-bg: oklch(1 0 0 / 98%);
+  --glass-chrome-bg: oklch(1 0 0 / 88%);
+  --glass-overlay-bg: oklch(1 0 0 / 96%);
+  --glass-sheen-color: oklch(1 0 0 / 28%);
+}
+.dark [data-glass-material='frosted'] {
+  --glass-stage-bg: oklch(0.24 0.004 264 / 88%);
+  --glass-card-bg: oklch(0.28 0.004 264 / 82%);
+  --glass-card-hover-bg: oklch(0.315 0.005 264 / 88%);
+  --glass-chrome-bg: oklch(0.26 0.004 264 / 86%);
+  --glass-overlay-bg: oklch(0.255 0.004 264 / 95%);
+  --glass-sheen-color: oklch(1 0 0 / 6%);
+}
+
+[data-glass-material='solid'] {
+  --glass-blur-sm: 0px;
+  --glass-blur-md: 0px;
+  --glass-blur-lg: 0px;
+  --glass-blur-xl: 0px;
+  --glass-saturate: 100%;
+  --glass-stage-bg: oklch(1 0 0);
+  --glass-card-bg: oklch(1 0 0);
+  --glass-card-hover-bg: oklch(0.99 0.002 264);
+  --glass-chrome-bg: oklch(1 0 0);
+  --glass-pill-bg: oklch(0.955 0.003 264);
+  --glass-pill-active-bg: oklch(1 0 0);
+  --glass-overlay-bg: oklch(1 0 0);
+  --glass-input-bg: oklch(0.965 0.002 264);
+  --glass-input-focus-bg: oklch(1 0 0);
+  --glass-sheen-color: transparent;
+}
+.dark [data-glass-material='solid'] {
+  --glass-stage-bg: oklch(0.235 0.003 264);
+  --glass-card-bg: oklch(0.275 0.004 264);
+  --glass-card-hover-bg: oklch(0.31 0.004 264);
+  --glass-chrome-bg: oklch(0.255 0.004 264);
+  --glass-pill-bg: oklch(0.31 0.004 264);
+  --glass-pill-active-bg: oklch(0.385 0.005 264);
+  --glass-overlay-bg: oklch(0.265 0.004 264);
+  --glass-input-bg: oklch(0.22 0.003 264);
+  --glass-input-focus-bg: oklch(0.255 0.004 264);
+  --glass-sheen-color: transparent;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --glass-blur-sm: 0px;
+    --glass-blur-md: 0px;
+    --glass-blur-lg: 0px;
+    --glass-blur-xl: 0px;
+    --glass-saturate: 100%;
+    --glass-stage-bg: oklch(1 0 0);
+    --glass-card-bg: oklch(1 0 0);
+    --glass-chrome-bg: oklch(1 0 0);
+    --glass-overlay-bg: oklch(1 0 0);
+  }
+  .dark {
+    --glass-stage-bg: oklch(0.235 0.003 264);
+    --glass-card-bg: oklch(0.275 0.004 264);
+    --glass-chrome-bg: oklch(0.255 0.004 264);
+    --glass-overlay-bg: oklch(0.265 0.004 264);
+  }
+}
+
+/* ── 5-Tier Optical Surface Classes ───────────────────────────────────── */
+@layer components {
+  .liquid-glass-stage {
+    background: var(--glass-stage-bg);
+    backdrop-filter: blur(var(--glass-blur-lg)) saturate(var(--glass-saturate));
+    -webkit-backdrop-filter: blur(var(--glass-blur-lg))
+      saturate(var(--glass-saturate));
+    border: 1px solid var(--glass-border);
+    box-shadow:
+      inset 0 1px 0 0 var(--glass-rim-highlight),
+      var(--glass-shadow-md);
+  }
+
+  .liquid-glass-card {
+    background: var(--glass-card-bg);
+    backdrop-filter: blur(var(--glass-blur-md)) saturate(var(--glass-saturate));
+    -webkit-backdrop-filter: blur(var(--glass-blur-md))
+      saturate(var(--glass-saturate));
+    border: 1px solid var(--glass-border);
+    box-shadow:
+      inset 0 1px 0 0 var(--glass-rim-highlight),
+      inset 0 -1px 0 0 var(--glass-rim-bottom),
+      var(--glass-shadow-sm);
+  }
+
+  .liquid-glass-chrome {
+    background: var(--glass-chrome-bg);
+    backdrop-filter: blur(var(--glass-blur-lg)) saturate(var(--glass-saturate));
+    -webkit-backdrop-filter: blur(var(--glass-blur-lg))
+      saturate(var(--glass-saturate));
+    border: 1px solid var(--glass-border);
+    box-shadow:
+      inset 0 1px 0 0 var(--glass-rim-highlight),
+      inset 0 -1px 0 0 var(--glass-rim-bottom),
+      var(--glass-shadow-md);
+  }
+
+  .liquid-glass-pill {
+    background: var(--glass-pill-bg);
+    backdrop-filter: blur(var(--glass-blur-sm)) saturate(var(--glass-saturate));
+    -webkit-backdrop-filter: blur(var(--glass-blur-sm))
+      saturate(var(--glass-saturate));
+    border: 1px solid var(--glass-border);
+    box-shadow: inset 0 1px 0 0 var(--glass-rim-highlight);
+  }
+
+  .liquid-glass-overlay {
+    background: var(--glass-overlay-bg);
+    backdrop-filter: blur(var(--glass-blur-xl)) saturate(var(--glass-saturate));
+    -webkit-backdrop-filter: blur(var(--glass-blur-xl))
+      saturate(var(--glass-saturate));
+    border: 1px solid var(--glass-border-strong);
+    box-shadow:
+      inset 0 1px 0 0 var(--glass-rim-highlight),
+      inset 0 -1px 0 0 var(--glass-rim-bottom),
+      var(--glass-shadow-overlay);
+  }
+
+  .liquid-glass-input {
+    background: var(--glass-input-bg);
+    border: 1px solid var(--glass-border);
+    box-shadow:
+      inset 0 1px 2px oklch(0 0 0 / 5%),
+      inset 0 -1px 0 oklch(1 0 0 / 45%);
+    transition:
+      background-color 180ms ease,
+      border-color 180ms ease,
+      box-shadow 180ms ease;
+  }
+
+  .dark .liquid-glass-input {
+    box-shadow:
+      inset 0 1px 3px oklch(0 0 0 / 28%),
+      inset 0 -1px 0 oklch(1 0 0 / 7%);
+  }
+
+  .liquid-glass-input:focus,
+  .liquid-glass-input:focus-within {
+    background: var(--glass-input-focus-bg);
+  }
+
+  [data-glass-material='solid'] .liquid-glass-stage,
+  [data-glass-material='solid'] .liquid-glass-card,
+  [data-glass-material='solid'] .liquid-glass-chrome,
+  [data-glass-material='solid'] .liquid-glass-pill,
+  [data-glass-material='solid'] .liquid-glass-overlay {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  @media (prefers-reduced-transparency: reduce) {
+    .liquid-glass-stage,
+    .liquid-glass-card,
+    .liquid-glass-chrome,
+    .liquid-glass-pill,
+    .liquid-glass-overlay {
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+    }
+  }
+}
+
+/* ── Pointer-Reactive Specular Sheen (Fine Pointer Only) ──────────────── */
+.liquid-specular-sheen {
+  position: relative;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .liquid-specular-sheen::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    background: radial-gradient(
+      340px circle at var(--glass-pointer-x, 50%) var(--glass-pointer-y, 20%),
+      var(--glass-sheen-color) 0%,
+      transparent 72%
+    );
+    transition: opacity 260ms ease;
+    z-index: 1;
+  }
+
+  .liquid-specular-sheen:hover::before {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) and (min-width: 641px) {
+  .liquid-glass-card.liquid-specular-sheen {
+    transition:
+      transform 300ms cubic-bezier(0, 0, 0.5, 1),
+      box-shadow 300ms cubic-bezier(0, 0, 0.5, 1),
+      background-color 344ms ease,
+      border-color 300ms ease;
+  }
+
+  .liquid-glass-card.liquid-specular-sheen:hover {
+    transform: scale(1.016);
+    background: var(--glass-card-hover-bg);
+    border-color: var(--glass-border-strong);
+    box-shadow:
+      inset 0 1px 0 0 var(--glass-rim-highlight),
+      var(--glass-shadow-md);
+  }
+}
+
+/* ── Ambient Drift Keyframes ──────────────────────────────────────────── */
+@keyframes liquid-ambient-drift-a {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(3%, 4%, 0) scale(1.06);
+  }
+}
+
+@keyframes liquid-ambient-drift-b {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(-4%, -3%, 0) scale(1.08);
+  }
+}
+
+.liquid-ambient-orb-a {
+  animation: liquid-ambient-drift-a 26s ease-in-out infinite;
+  will-change: transform;
+}
+
+.liquid-ambient-orb-b {
+  animation: liquid-ambient-drift-b 32s ease-in-out infinite;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .liquid-ambient-orb-a,
+  .liquid-ambient-orb-b {
+    animation: none !important;
+    transform: none !important;
+  }
+}

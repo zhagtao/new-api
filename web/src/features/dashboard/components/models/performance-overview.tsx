@@ -61,14 +61,14 @@ export function PerformanceOverview() {
 
   if (!loading && !hasData) {
     return (
-      <div className='text-muted-foreground overflow-hidden rounded-lg border px-4 py-3 text-center text-xs'>
+      <div className='liquid-glass-card text-muted-foreground overflow-hidden rounded-2xl px-4 py-3 text-center text-xs'>
         {t('No performance data available')}
       </div>
     )
   }
 
   return (
-    <div className='overflow-hidden rounded-lg border'>
+    <div className='liquid-glass-card overflow-hidden rounded-2xl'>
       <div className='flex flex-wrap items-center gap-x-5 gap-y-2.5 px-4 py-2.5 sm:px-5 sm:py-3'>
         {/* Title */}
         <div className='flex items-center gap-1.5'>
@@ -81,7 +81,7 @@ export function PerformanceOverview() {
         </div>
 
         {/* Separator */}
-        <div className='bg-border hidden h-4 w-px sm:block' />
+        <div className='hidden h-4 w-px bg-(--glass-border) sm:block' />
 
         {/* 3 KPI inline metrics */}
         {loading ? (
@@ -120,7 +120,7 @@ export function PerformanceOverview() {
         )}
 
         {/* Separator */}
-        <div className='bg-border hidden h-4 w-px lg:block' />
+        <div className='hidden h-4 w-px bg-(--glass-border) lg:block' />
 
         {/* Top models inline badges */}
         {!loading && hasData && (
@@ -166,7 +166,7 @@ function ModelBadge(props: { model: PerfModelSummary }) {
   const model = props.model
 
   return (
-    <span className='bg-muted/50 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1'>
+    <span className='liquid-glass-pill inline-flex items-center gap-1.5 rounded-full px-2.5 py-1'>
       <span className='max-w-[10rem] truncate font-mono text-[11px]'>
         {model.model_name}
       </span>

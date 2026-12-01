@@ -25,7 +25,7 @@ import {
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
-import { Button } from '@/components/ui/button'
+import { GlassSurface } from '@/components/liquid-glass'
 
 type PlaygroundEmptyStateProps = {
   onSelectPrompt: (prompt: string) => void
@@ -45,10 +45,13 @@ export function PlaygroundEmptyState({
 
   return (
     <div className='flex min-h-[min(520px,calc(100svh-18rem))] items-center justify-center px-1 py-8 md:py-12'>
-      <div className='grid w-full max-w-2xl gap-5 text-center'>
-        <div className='bg-muted/50 text-muted-foreground mx-auto flex size-11 items-center justify-center rounded-xl border'>
-          <MessageSquarePlusIcon className='size-5' aria-hidden='true' />
-        </div>
+      <div className='grid w-full max-w-2xl gap-6 text-center'>
+        <GlassSurface
+          variant='pill'
+          className='text-primary mx-auto flex size-14 items-center justify-center rounded-2xl'
+        >
+          <MessageSquarePlusIcon className='size-6' aria-hidden='true' />
+        </GlassSurface>
 
         <div className='grid gap-2'>
           <h2 className='text-xl font-semibold tracking-tight text-balance md:text-2xl'>
@@ -61,20 +64,30 @@ export function PlaygroundEmptyState({
           </p>
         </div>
 
-        <div className='grid gap-2 sm:grid-cols-2'>
+        <div className='grid gap-3 sm:grid-cols-2'>
           {starterPrompts.map(({ icon: Icon, text }) => {
             const prompt = t(text)
 
             return (
-              <Button
-                className='h-auto min-h-11 justify-start gap-2 px-3 py-2.5 text-left whitespace-normal'
+              <GlassSurface
                 key={text}
-                onClick={() => onSelectPrompt(prompt)}
-                variant='outline'
+                variant='card'
+                interactive
+                className='rounded-2xl p-0'
               >
-                <Icon className='text-muted-foreground size-4' />
-                <span>{prompt}</span>
-              </Button>
+                <button
+                  type='button'
+                  onClick={() => onSelectPrompt(prompt)}
+                  className='focus-visible:ring-ring flex h-full w-full items-center justify-start gap-3 rounded-2xl px-4 py-3.5 text-left text-sm font-medium outline-none focus-visible:ring-2'
+                >
+                  <span className='liquid-glass-pill text-muted-foreground flex size-8 shrink-0 items-center justify-center rounded-xl'>
+                    <Icon className='size-4' aria-hidden='true' />
+                  </span>
+                  <span className='min-w-0 flex-1 whitespace-normal'>
+                    {prompt}
+                  </span>
+                </button>
+              </GlassSurface>
             )
           })}
         </div>

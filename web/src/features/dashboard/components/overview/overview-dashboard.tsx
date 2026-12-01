@@ -251,7 +251,7 @@ function StartStepItem(props: {
 
       <Link
         to={props.step.to}
-        className='bg-background/70 hover:bg-muted/50 focus-visible:ring-ring flex min-w-0 flex-1 items-center justify-between gap-3 rounded-xl border px-3 py-2.5 text-left shadow-xs transition-colors outline-none focus-visible:ring-2'
+        className='liquid-glass-pill focus-visible:ring-ring flex min-w-0 flex-1 items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left transition-all outline-none hover:bg-(--glass-pill-active-bg) focus-visible:ring-2'
       >
         <span className='flex min-w-0 items-start gap-2.5'>
           <span className='bg-muted mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-lg'>
@@ -327,7 +327,7 @@ function RequestPreview(props: {
       initial={shouldReduceMotion ? false : { opacity: 0, y: 10, scale: 0.98 }}
       animate={shouldReduceMotion ? undefined : { opacity: 1, y: 0, scale: 1 }}
       transition={MOTION_TRANSITION.slow}
-      className='bg-background/75 relative overflow-hidden rounded-2xl border p-3 shadow-sm backdrop-blur'
+      className='liquid-glass-chrome relative overflow-hidden rounded-2xl p-3.5'
     >
       {!shouldReduceMotion && (
         <motion.div
@@ -338,7 +338,7 @@ function RequestPreview(props: {
         />
       )}
 
-      <div className='flex items-center justify-between gap-3 border-b pb-3'>
+      <div className='flex items-center justify-between gap-3 border-b border-(--glass-border) pb-3'>
         <div className='flex min-w-0 items-center gap-2'>
           <IconBadge tone='info'>
             <TerminalSquare />
@@ -373,7 +373,7 @@ function RequestPreview(props: {
         )}
       </div>
 
-      <div className='bg-foreground/[0.035] my-3 rounded-xl p-3 font-mono text-xs'>
+      <div className='bg-foreground/5 my-3 rounded-xl border border-(--glass-border) p-3 font-mono text-xs dark:bg-black/35'>
         <div className='mb-2 flex items-center gap-1.5'>
           <span className='bg-destructive size-2 rounded-full' />
           <span className='bg-warning size-2 rounded-full' />
@@ -399,7 +399,7 @@ function RequestPreview(props: {
           return (
             <div
               key={signal.label}
-              className='bg-muted/40 flex items-center justify-between gap-3 rounded-xl px-3 py-2'
+              className='liquid-glass-pill flex items-center justify-between gap-3 rounded-xl px-3 py-2'
             >
               <span className='flex min-w-0 items-center gap-2'>
                 <IconBadge tone={signal.tone} size='xs'>
@@ -451,7 +451,7 @@ function CompactQuickAction(props: { action: QuickAction }) {
     <Button
       variant='outline'
       size='sm'
-      className='bg-background/70 h-8 min-w-24 gap-1.5 px-2.5'
+      className='h-8 min-w-24 gap-1.5 rounded-full px-3'
       render={<Link to={props.action.to} />}
     >
       <Icon data-icon='inline-start' />
@@ -650,7 +650,7 @@ export function OverviewDashboard() {
           <div id={setupGuideId} hidden={!setupGuideExpanded}>
             {setupGuideExpanded && (
               <CardStaggerContainer className='grid items-stretch gap-4 xl:grid-cols-[minmax(0,1fr)_22rem]'>
-                <CardStaggerItem className='bg-card h-full overflow-hidden rounded-2xl border shadow-xs'>
+                <CardStaggerItem className='liquid-glass-card h-full overflow-hidden rounded-[24px]'>
                   <div className='relative h-full overflow-hidden p-4 sm:p-5'>
                     <SetupGuideBackdrop />
                     <div className='relative grid gap-5 lg:grid-cols-[minmax(0,1fr)_21rem]'>
@@ -677,6 +677,7 @@ export function OverviewDashboard() {
                             <Button
                               variant='outline'
                               size='sm'
+                              className='rounded-full'
                               aria-expanded={setupGuideExpanded}
                               aria-controls={setupGuideId}
                               onClick={handleSetupGuideToggle}
@@ -684,14 +685,18 @@ export function OverviewDashboard() {
                               <ChevronUp data-icon='inline-start' />
                               {t('Hide setup guide')}
                             </Button>
-                            <Button size='sm' render={<Link to='/keys' />}>
+                            <Button
+                              size='sm'
+                              className='rounded-full'
+                              render={<Link to='/keys' />}
+                            >
                               <KeyRound data-icon='inline-start' />
                               {t('Create API Key')}
                             </Button>
                           </div>
                         </div>
 
-                        <ol className='bg-background/45 rounded-2xl border p-2 backdrop-blur'>
+                        <ol className='liquid-glass-input rounded-2xl p-2'>
                           {startSteps.map((step, index) => (
                             <StartStepItem
                               key={step.title}
@@ -711,7 +716,7 @@ export function OverviewDashboard() {
                   </div>
                 </CardStaggerItem>
 
-                <CardStaggerItem className='bg-card h-full rounded-2xl border p-4 shadow-xs sm:p-5'>
+                <CardStaggerItem className='liquid-glass-card h-full rounded-[24px] p-4 sm:p-5'>
                   <div className='flex h-full flex-col gap-4'>
                     <div className='flex flex-col gap-1'>
                       <div className='text-muted-foreground text-xs font-medium tracking-wider uppercase'>
@@ -733,12 +738,12 @@ export function OverviewDashboard() {
           </div>
           {!setupGuideExpanded && !setupComplete && (
             <CardStaggerContainer>
-              <CardStaggerItem className='bg-card overflow-hidden rounded-2xl border shadow-xs'>
-                <div className='relative overflow-hidden px-4 py-3 sm:px-5'>
+              <CardStaggerItem className='liquid-glass-card overflow-hidden rounded-[24px]'>
+                <div className='relative overflow-hidden px-4 py-3.5 sm:px-5'>
                   <SetupGuideBackdrop compact />
                   <div className='relative flex flex-wrap items-center justify-between gap-3'>
                     <div className='flex min-w-0 items-center gap-3'>
-                      <span className='bg-background/70 flex size-9 shrink-0 items-center justify-center rounded-xl border shadow-xs'>
+                      <span className='liquid-glass-pill flex size-9 shrink-0 items-center justify-center rounded-xl'>
                         <Check
                           className='text-success size-4'
                           aria-hidden='true'
@@ -749,7 +754,7 @@ export function OverviewDashboard() {
                           <h3 className='truncate text-sm font-semibold'>
                             {t('Setup guide')}
                           </h3>
-                          <span className='text-muted-foreground bg-background/60 rounded-md border px-2 py-0.5 text-xs'>
+                          <span className='liquid-glass-pill text-muted-foreground rounded-full px-2.5 py-0.5 text-xs'>
                             {t('Setup progress: {{completed}}/{{total}}', {
                               completed: completedStepCount,
                               total: startSteps.length,
@@ -772,7 +777,7 @@ export function OverviewDashboard() {
                       <Button
                         variant='outline'
                         size='sm'
-                        className='bg-background/70 h-8 min-w-28'
+                        className='h-8 min-w-28 rounded-full'
                         aria-expanded={setupGuideExpanded}
                         aria-controls={setupGuideId}
                         onClick={handleSetupGuideToggle}

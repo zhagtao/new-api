@@ -39,7 +39,10 @@ export function SettingsAccordion({
   keepMounted,
 }: SettingsAccordionProps) {
   return (
-    <AccordionItem value={value} className={cn(className)}>
+    <AccordionItem
+      value={value}
+      className={cn('border-(--glass-border)', className)}
+    >
       <AccordionTrigger className='hover:no-underline'>
         <div className='flex flex-col gap-1 text-left'>
           <div className='text-base font-semibold'>{title}</div>

@@ -27,17 +27,18 @@ const badgeVariants = cva(
   {
     variants: {
       variant: {
-        default: 'bg-primary text-primary-foreground [a]:hover:bg-primary/80',
+        default:
+          'bg-primary text-primary-foreground shadow-[inset_0_1px_0_oklch(1_0_0/28%)] [a]:hover:bg-primary/90',
         secondary:
-          'bg-secondary text-secondary-foreground [a]:hover:bg-secondary/80',
+          'liquid-glass-pill bg-secondary text-secondary-foreground [a]:hover:brightness-97',
         destructive:
-          'bg-destructive/10 text-destructive focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:focus-visible:ring-destructive/40 [a]:hover:bg-destructive/20',
+          'border-destructive/25 bg-destructive/12 text-destructive focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:focus-visible:ring-destructive/40 [a]:hover:bg-destructive/20',
         warning:
-          'border-warning/40 bg-warning/10 text-warning focus-visible:ring-warning/20',
+          'border-warning/35 bg-warning/12 text-warning focus-visible:ring-warning/20',
         outline:
-          'border-border text-foreground [a]:hover:bg-muted [a]:hover:text-muted-foreground',
+          'border-(--glass-border) bg-(--glass-pill-bg) text-foreground [a]:hover:bg-(--glass-pill-active-bg)',
         ghost:
-          'hover:bg-muted hover:text-muted-foreground dark:hover:bg-muted/50',
+          'hover:bg-foreground/6 hover:text-muted-foreground dark:hover:bg-foreground/10',
         link: 'text-primary underline-offset-4 hover:underline',
       },
     },

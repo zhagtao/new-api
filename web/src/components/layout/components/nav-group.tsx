@@ -18,6 +18,7 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { Link, useLocation } from '@tanstack/react-router'
 import { ChevronRight } from 'lucide-react'
+import { motion, useReducedMotion } from 'motion/react'
 import { type ReactNode, useState, useEffect } from 'react'
 
 import { Badge } from '@/components/ui/badge'
@@ -46,6 +47,8 @@ import {
   SidebarMenuSubItem,
   useSidebar,
 } from '@/components/ui/sidebar'
+import { MOTION_TRANSITION } from '@/lib/motion'
+import { cn } from '@/lib/utils'
 
 import { checkIsActive } from '../lib/url-utils'
 import type {
@@ -122,11 +125,20 @@ function NavBadge({ children }: { children: ReactNode }) {
  */
 function SidebarMenuLink({ item, href }: { item: NavLink; href: string }) {
   const { isMobile, setOpenMobile } = useSidebar()
+  const shouldReduce = useReducedMotion()
+  const isActive = checkIsActive(href, item)
+
   return (
     <SidebarMenuItem>
       <SidebarMenuButton
-        isActive={checkIsActive(href, item)}
+        isActive={isActive}
         tooltip={item.title}
+        className={cn(
+          isActive &&
+            (shouldReduce
+              ? 'bg-(--glass-pill-active-bg) shadow-[inset_0_1px_0_0_var(--glass-rim-highlight),var(--glass-shadow-sm)]'
+              : 'bg-transparent!')
+        )}
         render={
           <Link
             to={item.url}
@@ -135,9 +147,23 @@ function SidebarMenuLink({ item, href }: { item: NavLink; href: string }) {
           />
         }
       >
-        {item.icon && <item.icon className='shrink-0' />}
-        <span className='min-w-0 flex-1 truncate'>{item.title}</span>
-        {item.badge && <NavBadge>{item.badge}</NavBadge>}
+        {isActive && !shouldReduce && (
+          <motion.span
+            layoutId='liquid-sidebar-active-pill'
+            transition={MOTION_TRANSITION.liquidPill}
+            aria-hidden='true'
+            className='pointer-events-none absolute inset-0 rounded-xl border border-(--glass-border) bg-(--glass-pill-active-bg) shadow-[inset_0_1px_0_0_var(--glass-rim-highlight),var(--glass-shadow-sm)]'
+          />
+        )}
+        {item.icon && <item.icon className='relative z-10 shrink-0' />}
+        <span className='relative z-10 min-w-0 flex-1 truncate'>
+          {item.title}
+        </span>
+        {item.badge && (
+          <span className='relative z-10'>
+            <NavBadge>{item.badge}</NavBadge>
+          </span>
+        )}
       </SidebarMenuButton>
     </SidebarMenuItem>
   )

@@ -19,6 +19,8 @@ For commercial licensing, please contact support@quantumnous.com
 import { useRef, useEffect, useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { GlassSurface } from '@/components/liquid-glass'
+
 interface CounterProps {
   end: number
   suffix?: string
@@ -105,24 +107,27 @@ export function Stats(_props: StatsProps) {
   ]
 
   return (
-    <div className='border-border/40 bg-muted/10 relative z-10 border-y'>
-      <div className='mx-auto max-w-6xl px-6 py-10 md:py-12'>
-        <div className='grid grid-cols-2 gap-8 md:grid-cols-4 md:gap-12'>
+    <section className='relative z-10 px-4 py-4 sm:px-6'>
+      <GlassSurface
+        variant='card'
+        className='mx-auto max-w-6xl rounded-[28px] px-6 py-8 md:px-10 md:py-10'
+      >
+        <div className='grid grid-cols-2 gap-8 divide-(--glass-border) md:grid-cols-4 md:gap-0 md:divide-x'>
           {stats.map((s) => (
             <div
               key={s.label}
-              className='flex flex-col items-center text-center'
+              className='flex flex-col items-center px-4 text-center'
             >
-              <span className='text-2xl font-bold tracking-tight md:text-3xl'>
+              <span className='text-3xl font-bold tracking-tight md:text-4xl'>
                 <Counter end={s.end} suffix={s.suffix} decimals={s.decimals} />
               </span>
-              <span className='text-muted-foreground mt-1.5 text-xs'>
+              <span className='text-muted-foreground mt-1.5 text-xs font-medium'>
                 {s.label}
               </span>
             </div>
           ))}
         </div>
-      </div>
-    </div>
+      </GlassSurface>
+    </section>
   )
 }

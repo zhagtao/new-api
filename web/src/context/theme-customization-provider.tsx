@@ -29,6 +29,10 @@ import {
   CONTENT_LAYOUT_VALUES,
   type ContentLayout,
   DEFAULT_THEME_CUSTOMIZATION,
+  GLASS_AMBIENT_VALUES,
+  GLASS_MATERIAL_VALUES,
+  type GlassAmbient,
+  type GlassMaterial,
   resolveThemeFont,
   THEME_FONT_VALUES,
   THEME_PRESET_VALUES,
@@ -65,6 +69,8 @@ type ThemeCustomizationContextType = {
   setRadius: (radius: ThemeRadius) => void
   setScale: (scale: ThemeScale) => void
   setContentLayout: (contentLayout: ContentLayout) => void
+  setGlassMaterial: (material: GlassMaterial) => void
+  setGlassAmbient: (ambient: GlassAmbient) => void
   resetCustomization: () => void
 }
 
@@ -80,6 +86,8 @@ const FALLBACK_CONTEXT: ThemeCustomizationContextType = {
   setRadius: () => {},
   setScale: () => {},
   setContentLayout: () => {},
+  setGlassMaterial: () => {},
+  setGlassAmbient: () => {},
   resetCustomization: () => {},
 }
 
@@ -124,6 +132,20 @@ export function ThemeCustomizationProvider(props: {
       DEFAULT_THEME_CUSTOMIZATION.contentLayout
     )
   )
+  const [glassMaterial, _setGlassMaterial] = useState<GlassMaterial>(() =>
+    readThemePreference<GlassMaterial>(
+      THEME_STORAGE_KEYS.glassMaterial,
+      GLASS_MATERIAL_VALUES,
+      DEFAULT_THEME_CUSTOMIZATION.glassMaterial
+    )
+  )
+  const [glassAmbient, _setGlassAmbient] = useState<GlassAmbient>(() =>
+    readThemePreference<GlassAmbient>(
+      THEME_STORAGE_KEYS.glassAmbient,
+      GLASS_AMBIENT_VALUES,
+      DEFAULT_THEME_CUSTOMIZATION.glassAmbient
+    )
+  )
 
   // Mirror state to the <body> via data-* attributes so theme-presets.css can
   // override CSS variables at the right cascade layer.
@@ -157,6 +179,14 @@ export function ThemeCustomizationProvider(props: {
   useEffect(() => {
     applyAttribute('data-theme-content-layout', contentLayout)
   }, [contentLayout])
+
+  useEffect(() => {
+    applyAttribute('data-glass-material', glassMaterial)
+  }, [glassMaterial])
+
+  useEffect(() => {
+    applyAttribute('data-glass-ambient', glassAmbient)
+  }, [glassAmbient])
 
   const setPreset = useCallback((value: ThemePreset) => {
     _setPreset(value)
@@ -198,23 +228,59 @@ export function ThemeCustomizationProvider(props: {
     )
   }, [])
 
+  const setGlassMaterial = useCallback((value: GlassMaterial) => {
+    _setGlassMaterial(value)
+    writeThemePreference(
+      THEME_STORAGE_KEYS.glassMaterial,
+      value === DEFAULT_THEME_CUSTOMIZATION.glassMaterial ? null : value
+    )
+  }, [])
+
+  const setGlassAmbient = useCallback((value: GlassAmbient) => {
+    _setGlassAmbient(value)
+    writeThemePreference(
+      THEME_STORAGE_KEYS.glassAmbient,
+      value === DEFAULT_THEME_CUSTOMIZATION.glassAmbient ? null : value
+    )
+  }, [])
+
   const resetCustomization = useCallback(() => {
     setPreset(DEFAULT_THEME_CUSTOMIZATION.preset)
     setFont(DEFAULT_THEME_CUSTOMIZATION.font)
     setRadius(DEFAULT_THEME_CUSTOMIZATION.radius)
     setScale(DEFAULT_THEME_CUSTOMIZATION.scale)
     setContentLayout(DEFAULT_THEME_CUSTOMIZATION.contentLayout)
-  }, [setPreset, setFont, setRadius, setScale, setContentLayout])
+    setGlassMaterial(DEFAULT_THEME_CUSTOMIZATION.glassMaterial)
+    setGlassAmbient(DEFAULT_THEME_CUSTOMIZATION.glassAmbient)
+  }, [
+    setPreset,
+    setFont,
+    setRadius,
+    setScale,
+    setContentLayout,
+    setGlassMaterial,
+    setGlassAmbient,
+  ])
 
   const value = useMemo<ThemeCustomizationContextType>(
     () => ({
       defaults: DEFAULT_THEME_CUSTOMIZATION,
-      customization: { preset, font, radius, scale, contentLayout },
+      customization: {
+        preset,
+        font,
+        radius,
+        scale,
+        contentLayout,
+        glassMaterial,
+        glassAmbient,
+      },
       setPreset,
       setFont,
       setRadius,
       setScale,
       setContentLayout,
+      setGlassMaterial,
+      setGlassAmbient,
       resetCustomization,
     }),
     [
@@ -223,11 +289,15 @@ export function ThemeCustomizationProvider(props: {
       radius,
       scale,
       contentLayout,
+      glassMaterial,
+      glassAmbient,
       setPreset,
       setFont,
       setRadius,
       setScale,
       setContentLayout,
+      setGlassMaterial,
+      setGlassAmbient,
       resetCustomization,
     ]
   )

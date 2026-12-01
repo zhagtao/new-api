@@ -27,17 +27,16 @@ export function getMessageContentStyles() {
     'group-[.is-assistant]:max-w-[78ch]',
     'group-[.is-user]:w-fit',
 
-    // User bubble: compact surface that stays calm in both light and dark themes.
+    // User bubble: compact Liquid Glass pill surface that stays calm in light and dark themes.
     'group-[.is-user]:rounded-2xl',
     'group-[.is-user]:rounded-br-md',
     'group-[.is-user]:border',
-    'group-[.is-user]:border-border/70',
-    'group-[.is-user]:bg-muted/70',
+    'group-[.is-user]:border-(--glass-border)',
+    'group-[.is-user]:bg-(--glass-pill-active-bg)',
     'group-[.is-user]:px-4',
     'group-[.is-user]:py-2.5',
     'group-[.is-user]:text-foreground',
-    'group-[.is-user]:shadow-sm',
-    'group-[.is-user]:shadow-black/5',
+    'group-[.is-user]:shadow-[inset_0_1px_0_0_var(--glass-rim-highlight),var(--glass-shadow-sm)]',
 
     // Assistant response: flat reading surface using the active UI font axis.
     'group-[.is-assistant]:bg-transparent',

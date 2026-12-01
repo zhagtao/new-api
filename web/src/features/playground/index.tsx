@@ -93,8 +93,8 @@ export function Playground() {
         />
       </div>
 
-      {/* Input area: center content and constrain to the same container width */}
-      <div className='mx-auto w-full max-w-4xl'>
+      {/* Input dock: floating centered Liquid Glass composer */}
+      <div className='mx-auto w-full max-w-4xl px-2 pb-2.5 sm:px-4 sm:pb-4'>
         <PlaygroundInput
           config={config}
           disabled={isGenerating}

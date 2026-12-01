@@ -21,6 +21,7 @@ import { Construction } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { PublicLayout } from '@/components/layout'
+import { GlassSurface } from '@/components/liquid-glass'
 import { RichContent } from '@/components/rich-content'
 import { Skeleton } from '@/components/ui/skeleton'
 import { isHttpUrl, isLikelyHtml } from '@/lib/content-format'
@@ -33,10 +34,15 @@ function EmptyAboutState() {
   const currentYear = new Date().getFullYear()
 
   return (
-    <div className='flex min-h-[60vh] items-center justify-center p-8'>
-      <div className='max-w-2xl space-y-6 text-center'>
+    <div className='flex min-h-[60vh] items-center justify-center px-4 pt-24 pb-12 sm:pt-28'>
+      <GlassSurface
+        variant='card'
+        className='max-w-2xl space-y-6 rounded-[28px] p-8 text-center sm:p-10'
+      >
         <div className='flex justify-center'>
-          <Construction className='text-muted-foreground h-24 w-24' />
+          <div className='liquid-glass-pill text-muted-foreground flex size-16 items-center justify-center rounded-2xl'>
+            <Construction className='size-8' />
+          </div>
         </div>
         <div className='space-y-2'>
           <h2 className='text-2xl font-bold'>{t('No About Content Set')}</h2>
@@ -108,7 +114,7 @@ function EmptyAboutState() {
             .
           </p>
         </div>
-      </div>
+      </GlassSurface>
     </div>
   )
 }
@@ -128,11 +134,11 @@ export function About() {
   if (isLoading) {
     return (
       <PublicLayout>
-        <div className='mx-auto flex max-w-4xl flex-col gap-4 py-12'>
-          <Skeleton className='h-8 w-[45%]' />
-          <Skeleton className='h-4 w-full' />
-          <Skeleton className='h-4 w-[90%]' />
-          <Skeleton className='h-4 w-[80%]' />
+        <div className='mx-auto flex max-w-4xl flex-col gap-4 pt-24 pb-12 sm:pt-28'>
+          <Skeleton className='h-8 w-[45%] rounded-full' />
+          <Skeleton className='h-4 w-full rounded-full' />
+          <Skeleton className='h-4 w-[90%] rounded-full' />
+          <Skeleton className='h-4 w-[80%] rounded-full' />
         </div>
       </PublicLayout>
     )
@@ -174,12 +180,14 @@ export function About() {
 
   return (
     <PublicLayout>
-      <div className='mx-auto max-w-6xl px-4 py-8'>
-        <RichContent
-          mode='markdown'
-          content={rawContent}
-          className='prose-neutral dark:prose-invert max-w-none'
-        />
+      <div className='mx-auto max-w-5xl px-4 pt-24 pb-12 sm:pt-28'>
+        <GlassSurface variant='card' className='rounded-[28px] p-6 sm:p-10'>
+          <RichContent
+            mode='markdown'
+            content={rawContent}
+            className='prose-neutral dark:prose-invert max-w-none'
+          />
+        </GlassSurface>
       </div>
     </PublicLayout>
   )

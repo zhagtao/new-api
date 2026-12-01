@@ -34,6 +34,8 @@ const savedPreferences = {
   'newapi:theme:v1:radius': 'lg',
   'newapi:theme:v1:scale': 'sm',
   'newapi:theme:v1:content-layout': 'centered',
+  'newapi:theme:v1:glass-material': 'frosted',
+  'newapi:theme:v1:glass-ambient': 'aurora',
 }
 
 function ThemeControls() {
@@ -67,6 +69,8 @@ function ThemeControls() {
           customization.setRadius('lg')
           customization.setScale('sm')
           customization.setContentLayout('centered')
+          customization.setGlassMaterial('frosted')
+          customization.setGlassAmbient('aurora')
         }}
       >
         Customize
@@ -108,7 +112,9 @@ afterEach(() => {
   }
   document.documentElement.classList.remove('light', 'dark')
   for (const name of document.body.getAttributeNames()) {
-    if (name.startsWith('data-theme-')) document.body.removeAttribute(name)
+    if (name.startsWith('data-theme-') || name.startsWith('data-glass-')) {
+      document.body.removeAttribute(name)
+    }
   }
 })
 
@@ -130,6 +136,10 @@ describe('theme preference persistence', () => {
     expect(document.body).not.toHaveAttribute('data-theme-radius')
     expect(document.body).not.toHaveAttribute('data-theme-scale')
     expect(document.body).toHaveAttribute('data-theme-content-layout', 'full')
+    expect(document.body).toHaveAttribute('data-glass-material', 'liquid')
+    expect(document.body).toHaveAttribute('data-glass-ambient', 'glacier')
+    expect(document.body).toHaveAttribute('data-glass-material', 'liquid')
+    expect(document.body).toHaveAttribute('data-glass-ambient', 'glacier')
   })
 
   it('restores all customized preferences after remounting without writing cookies', async () => {
@@ -150,6 +160,8 @@ describe('theme preference persistence', () => {
       'data-theme-content-layout',
       'centered'
     )
+    expect(document.body).toHaveAttribute('data-glass-material', 'frosted')
+    expect(document.body).toHaveAttribute('data-glass-ambient', 'aurora')
     for (const [key, value] of Object.entries(savedPreferences)) {
       expect(localStorage.getItem(key)).toBe(value)
     }
@@ -176,6 +188,8 @@ describe('theme preference persistence', () => {
     expect(document.body).not.toHaveAttribute('data-theme-radius')
     expect(document.body).not.toHaveAttribute('data-theme-scale')
     expect(document.body).toHaveAttribute('data-theme-content-layout', 'full')
+    expect(document.body).toHaveAttribute('data-glass-material', 'liquid')
+    expect(document.body).toHaveAttribute('data-glass-ambient', 'glacier')
     for (const key of Object.keys(savedPreferences)) {
       expect(localStorage.getItem(key)).toBeNull()
     }
@@ -198,6 +212,8 @@ describe('theme preference persistence', () => {
       expect(document.body).not.toHaveAttribute('data-theme-radius')
       expect(document.body).not.toHaveAttribute('data-theme-scale')
       expect(document.body).toHaveAttribute('data-theme-content-layout', 'full')
+      expect(document.body).toHaveAttribute('data-glass-material', 'liquid')
+      expect(document.body).toHaveAttribute('data-glass-ambient', 'glacier')
     }
   )
 

@@ -18,6 +18,7 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { useState, useEffect, useRef, type ReactNode } from 'react'
 
+import { GlassSurface } from '@/components/liquid-glass'
 import { cn } from '@/lib/utils'
 
 type AccentTone = 'emerald' | 'amber' | 'blue' | 'violet'
@@ -57,16 +58,15 @@ const ACCENT_CLASSES: Record<
       'bg-amber-500/10 text-amber-600 dark:bg-amber-400/10 dark:text-amber-400',
   },
   blue: {
-    activeText: 'text-blue-600 dark:text-blue-400',
-    activeBorder: 'border-blue-500 dark:border-blue-400',
-    badge:
-      'bg-blue-500/10 text-blue-600 dark:bg-blue-400/10 dark:text-blue-400',
+    activeText: 'text-foreground',
+    activeBorder: 'border-foreground/60',
+    badge: 'bg-foreground/10 text-foreground',
   },
   violet: {
-    activeText: 'text-violet-600 dark:text-violet-400',
-    activeBorder: 'border-violet-500 dark:border-violet-400',
+    activeText: 'text-orange-700 dark:text-orange-300',
+    activeBorder: 'border-orange-500 dark:border-orange-400',
     badge:
-      'bg-violet-500/10 text-violet-600 dark:bg-violet-400/10 dark:text-violet-400',
+      'bg-orange-500/12 text-orange-700 dark:bg-orange-400/12 dark:text-orange-300',
   },
 }
 
@@ -162,7 +162,7 @@ const API_DEMOS: ApiDemoConfig[] = [
 ]
 
 const CYCLE_INTERVAL = 4500
-const TRANSITION_MS = 220
+const TRANSITION_MS = 240
 
 interface HeroTerminalDemoProps {
   className?: string
@@ -208,56 +208,55 @@ export function HeroTerminalDemo(props: HeroTerminalDemoProps) {
 
   return (
     <div className={cn('mx-auto w-full max-w-2xl', props.className)}>
-      <div
-        className={cn(
-          'overflow-hidden rounded-2xl border backdrop-blur-sm',
-          'border-border/60 bg-white/95 shadow-[0_20px_50px_-25px_rgba(15,23,42,0.18)]',
-          'dark:border-white/[0.06] dark:bg-[#0b0f17]/95 dark:shadow-[0_20px_60px_-25px_rgba(0,0,0,0.7)]'
-        )}
+      <GlassSurface
+        variant='chrome'
+        interactive
+        className='overflow-hidden rounded-[28px]'
       >
-        {/* Tab strip */}
-        <div
-          className={cn(
-            'flex items-center gap-1 border-b px-2 sm:gap-1.5 sm:px-3',
-            'border-border/50 dark:border-white/[0.05]'
-          )}
-        >
-          {API_DEMOS.map((item, index) => {
-            const tone = ACCENT_CLASSES[item.accent]
-            const isActive = index === activeIndex
-            return (
-              <button
-                key={item.id}
-                onClick={() => handleSelect(index)}
-                className={cn(
-                  'relative -mb-px flex items-center gap-1.5 border-b-2 px-2.5 py-2.5 text-[11px] font-medium tracking-wide transition-colors sm:px-3 sm:text-xs',
-                  isActive
-                    ? `${tone.activeBorder} ${tone.activeText}`
-                    : 'text-foreground/40 hover:text-foreground/70 border-transparent'
-                )}
-              >
-                {item.label}
-              </button>
-            )
-          })}
-          <div className='ml-auto flex items-center gap-2 pr-2 sm:pr-3'>
-            <span className='inline-block size-1.5 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.45)]' />
-            <span className='text-foreground/40 font-mono text-[10px] tracking-wider uppercase'>
+        {/* Window title + tab strip */}
+        <div className='flex items-center gap-2 border-b border-(--glass-border) px-3.5 py-2.5 sm:px-4'>
+          <div
+            className='hidden items-center gap-1.5 sm:flex'
+            aria-hidden='true'
+          >
+            <span className='size-2.5 rounded-full bg-rose-400/75' />
+            <span className='size-2.5 rounded-full bg-amber-400/75' />
+            <span className='size-2.5 rounded-full bg-emerald-400/75' />
+          </div>
+          <div className='liquid-glass-input flex min-w-0 [scrollbar-width:none] items-center gap-0.5 overflow-x-auto rounded-full p-0.5 [&::-webkit-scrollbar]:hidden'>
+            {API_DEMOS.map((item, index) => {
+              const tone = ACCENT_CLASSES[item.accent]
+              const isActive = index === activeIndex
+              return (
+                <button
+                  key={item.id}
+                  type='button'
+                  onClick={() => handleSelect(index)}
+                  className={cn(
+                    'shrink-0 rounded-full px-2 py-1 text-[11px] font-medium whitespace-nowrap tracking-wide transition-all sm:px-3 sm:text-xs',
+                    isActive
+                      ? `bg-(--glass-pill-active-bg) shadow-[inset_0_1px_0_0_var(--glass-rim-highlight),var(--glass-shadow-sm)] ${tone.activeText}`
+                      : 'text-foreground/50 hover:text-foreground/80'
+                  )}
+                >
+                  {item.label}
+                </button>
+              )
+            })}
+          </div>
+          <div className='liquid-glass-pill ml-auto flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 whitespace-nowrap'>
+            <span className='inline-block size-1.5 shrink-0 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.55)]' />
+            <span className='text-foreground/70 font-mono text-[10px] font-medium tracking-wider whitespace-nowrap uppercase'>
               200 ok
             </span>
           </div>
         </div>
 
         {/* Endpoint row */}
-        <div
-          className={cn(
-            'flex items-center gap-2.5 border-b px-5 py-3',
-            'border-border/40 dark:border-white/[0.04]'
-          )}
-        >
+        <div className='flex items-center gap-2.5 border-b border-(--glass-border) bg-(--glass-input-bg) px-5 py-2.5'>
           <span
             className={cn(
-              'rounded-md px-1.5 py-0.5 font-mono text-[10px] font-semibold tracking-wider',
+              'rounded-full px-2 py-0.5 font-mono text-[10px] font-semibold tracking-wider',
               accent.badge
             )}
           >
@@ -265,7 +264,7 @@ export function HeroTerminalDemo(props: HeroTerminalDemoProps) {
           </span>
           <code
             className={cn(
-              'text-foreground/75 truncate font-mono text-[12.5px] transition-opacity duration-200',
+              'text-foreground/80 truncate font-mono text-[12.5px] transition-opacity duration-200',
               transitioning ? 'opacity-0' : 'opacity-100'
             )}
           >
@@ -273,8 +272,8 @@ export function HeroTerminalDemo(props: HeroTerminalDemoProps) {
           </code>
         </div>
 
-        {/* Body — fixed rows so neither block shifts when switching demos */}
-        <div className='grid h-[400px] grid-rows-[235px_minmax(0,1fr)] font-mono text-[12.5px] leading-[1.55]'>
+        {/* Body — fixed rows on sm+ so neither block shifts; auto rows on mobile to prevent wrapping overlap */}
+        <div className='grid grid-rows-[auto_auto] font-mono text-[11.5px] leading-[1.55] sm:h-[420px] sm:grid-rows-[248px_minmax(0,1fr)] sm:text-[12.5px]'>
           {/* Request */}
           <RequestBlock demo={demo} transitioning={transitioning} />
 
@@ -283,33 +282,52 @@ export function HeroTerminalDemo(props: HeroTerminalDemoProps) {
         </div>
 
         {/* Footer metrics */}
-        <div
-          className={cn(
-            'flex items-center justify-between border-t px-5 py-2.5',
-            'border-border/40 bg-muted/30 dark:border-white/[0.05] dark:bg-white/[0.02]'
-          )}
-        >
-          <div className='text-foreground/40 flex items-center gap-3 text-[10px] tabular-nums'>
-            <span className='flex items-center gap-1'>
+        <div className='flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-(--glass-border) bg-(--glass-input-bg) px-4 py-2.5 sm:px-5'>
+          <div className='text-foreground/60 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[10px] tabular-nums sm:gap-x-3'>
+            <span className='flex items-center gap-1 whitespace-nowrap'>
               <span className='font-mono'>{demo.latency}</span>
               <span className='tracking-wider uppercase'>ms</span>
             </span>
-            <span className='bg-foreground/15 size-1 rounded-full' />
-            <span className='flex items-center gap-1'>
+            <span className='bg-foreground/20 size-1 rounded-full' />
+            <span className='flex items-center gap-1 whitespace-nowrap'>
               <span className='font-mono'>{demo.tokens}</span>
               <span className='tracking-wider uppercase'>tokens</span>
             </span>
-            <span className='bg-foreground/15 size-1 rounded-full' />
-            <span className='flex items-center gap-1'>
+            <span className='bg-foreground/20 size-1 rounded-full' />
+            <span className='flex items-center gap-1 whitespace-nowrap'>
               <span className='tracking-wider uppercase'>cost</span>
               <span className='font-mono'>
                 ${(demo.tokens * 0.00003).toFixed(5)}
               </span>
             </span>
           </div>
-          <span className='text-foreground/30 font-mono text-[10px] tracking-wider uppercase'>
+          <span className='text-foreground/45 font-mono text-[10px] tracking-wider whitespace-nowrap uppercase'>
             stream · sse
           </span>
+        </div>
+      </GlassSurface>
+
+      {/* Apple-style dotnav indicator strip */}
+      <div className='mt-4 flex justify-center'>
+        <div className='liquid-glass-pill flex items-center gap-1.5 rounded-full px-3 py-1.5'>
+          {API_DEMOS.map((item, index) => {
+            const isActive = index === activeIndex
+            return (
+              <button
+                key={item.id}
+                type='button'
+                onClick={() => handleSelect(index)}
+                aria-label={item.label}
+                aria-current={isActive ? 'true' : undefined}
+                className={cn(
+                  'h-1.5 rounded-full transition-all duration-300 ease-[cubic-bezier(0.33,1,0.68,1)]',
+                  isActive
+                    ? 'bg-foreground w-6'
+                    : 'bg-foreground/25 hover:bg-foreground/45 w-1.5'
+                )}
+              />
+            )
+          })}
         </div>
       </div>
     </div>
@@ -324,8 +342,10 @@ function RequestBlock(props: { demo: ApiDemoConfig; transitioning: boolean }) {
       <SectionLabel>Request</SectionLabel>
       <div
         className={cn(
-          'mt-2 transition-opacity duration-200',
-          transitioning ? 'opacity-0' : 'opacity-100'
+          'mt-2 transition-all duration-350 ease-[cubic-bezier(0.33,1,0.68,1)]',
+          transitioning
+            ? 'translate-y-1 scale-[0.988] opacity-0'
+            : 'translate-y-0 scale-100 opacity-100'
         )}
       >
         <CodeLine>
@@ -368,8 +388,10 @@ function ResponseBlock(props: { demo: ApiDemoConfig; transitioning: boolean }) {
       <SectionLabel>Response</SectionLabel>
       <div
         className={cn(
-          'mt-2 transition-opacity duration-200',
-          transitioning ? 'opacity-0' : 'opacity-100'
+          'mt-2 transition-all duration-350 ease-[cubic-bezier(0.33,1,0.68,1)]',
+          transitioning
+            ? 'translate-y-1 scale-[0.988] opacity-0'
+            : 'translate-y-0 scale-100 opacity-100'
         )}
       >
         {demo.response.map((line, i) => (
@@ -511,15 +533,11 @@ function Command(props: { children: ReactNode }) {
 }
 
 function Flag(props: { children: ReactNode }) {
-  return (
-    <span className='text-blue-600 dark:text-blue-400'>{props.children}</span>
-  )
+  return <span className='text-muted-foreground'>{props.children}</span>
 }
 
 function Key(props: { children: ReactNode }) {
-  return (
-    <span className='text-sky-700 dark:text-sky-300'>{props.children}</span>
-  )
+  return <span className='text-foreground/85'>{props.children}</span>
 }
 
 function StringText(props: { children: ReactNode }) {
@@ -530,7 +548,7 @@ function StringText(props: { children: ReactNode }) {
 
 function NumberText(props: { children: ReactNode }) {
   return (
-    <span className='font-medium text-violet-600 dark:text-violet-300'>
+    <span className='font-medium text-emerald-700 dark:text-emerald-300'>
       {props.children}
     </span>
   )

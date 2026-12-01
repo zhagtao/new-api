@@ -154,12 +154,16 @@ function ChatRouteComponent() {
   }
 
   return (
-    <iframe
-      src={iframeSrc}
-      key={iframeSrc}
-      className='h-full w-full border-0'
-      allow='camera; microphone'
-      title={`Chat preset: ${preset.name}`}
-    />
+    <div className='h-full w-full p-2 sm:p-3'>
+      <div className='liquid-glass-card h-full w-full overflow-hidden rounded-2xl'>
+        <iframe
+          src={iframeSrc}
+          key={iframeSrc}
+          className='h-full w-full border-0'
+          allow='camera; microphone'
+          title={`Chat preset: ${preset.name}`}
+        />
+      </div>
+    </div>
   )
 }

@@ -20,6 +20,7 @@ import { useNavigate, useRouter } from '@tanstack/react-router'
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { GlassSurface } from '@/components/liquid-glass'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
@@ -78,27 +79,42 @@ export function GeneralError({
     : t('Please try again later.')
 
   return (
-    <div className={cn('h-svh w-full', className)}>
-      <div className='m-auto flex h-full w-full flex-col items-center justify-center gap-2'>
+    <div
+      className={cn(
+        'flex min-h-svh w-full items-center justify-center px-4 py-12',
+        className
+      )}
+    >
+      <GlassSurface
+        variant='chrome'
+        className='flex w-full max-w-md flex-col items-center gap-3 rounded-[28px] px-6 py-10 text-center sm:px-10 sm:py-12'
+      >
         {!minimal && status !== undefined && (
-          <h1 className='text-[7rem] leading-tight font-bold'>{status}</h1>
+          <h1 className='font-mono text-[5.5rem] leading-none font-bold tracking-tight tabular-nums'>
+            {status}
+          </h1>
         )}
-        <span className='font-medium'>{title}</span>
-        <p className='text-muted-foreground text-center'>
+        <span className='text-lg font-semibold'>{title}</span>
+        <p className='text-muted-foreground text-sm leading-relaxed'>
           {t('We apologize for the inconvenience.')} <br /> {description}
         </p>
         {!minimal && (
-          <p className='text-muted-foreground text-center text-sm'>
+          <p className='text-muted-foreground text-xs'>
             {t('If this keeps happening, please report it on GitHub Issues.')}
           </p>
         )}
         {!minimal && (
-          <div className='mt-6 flex flex-wrap justify-center gap-4'>
-            <Button variant='outline' onClick={() => history.go(-1)}>
+          <div className='mt-5 flex flex-wrap justify-center gap-3'>
+            <Button
+              variant='outline'
+              className='rounded-full px-5'
+              onClick={() => history.go(-1)}
+            >
               {t('Go Back')}
             </Button>
             <Button
               variant='outline'
+              className='rounded-full px-5'
               render={
                 <a
                   href={FEEDBACK_URL}
@@ -109,12 +125,15 @@ export function GeneralError({
             >
               {t('Report an issue')}
             </Button>
-            <Button onClick={() => navigate({ to: '/' })}>
+            <Button
+              className='rounded-full px-5'
+              onClick={() => navigate({ to: '/' })}
+            >
               {t('Back to Home')}
             </Button>
           </div>
         )}
-      </div>
+      </GlassSurface>
     </div>
   )
 }

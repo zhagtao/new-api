@@ -54,6 +54,9 @@ import { useThemeCustomization } from '@/context/theme-customization-provider'
 import { useTheme } from '@/context/theme-provider'
 import {
   type ContentLayout,
+  GLASS_AMBIENT_PRESETS,
+  type GlassAmbient,
+  type GlassMaterial,
   resolveThemeFont,
   THEME_PRESETS,
   type ThemeFont,
@@ -107,6 +110,8 @@ export function ConfigDrawer() {
         </SheetHeader>
         <div className={sideDrawerFormClassName()}>
           <ThemeConfig />
+          <GlassMaterialConfig />
+          <GlassAmbientConfig />
           <PresetConfig />
           <FontConfig />
           <RadiusConfig />
@@ -240,6 +245,146 @@ function ThemeConfig() {
       <div id='theme-description' className='sr-only'>
         {t('Choose between system preference, light mode, or dark mode')}
       </div>
+    </div>
+  )
+}
+
+function GlassMaterialConfig() {
+  const { t } = useTranslation()
+  const { defaults, customization, setGlassMaterial } = useThemeCustomization()
+  const options: {
+    value: GlassMaterial
+    label: string
+    previewClass: string
+  }[] = [
+    {
+      value: 'liquid',
+      label: t('Liquid'),
+      previewClass:
+        'bg-gradient-to-br from-white/80 via-white/35 to-foreground/10 dark:from-white/22 dark:via-white/6 dark:to-white/14 backdrop-blur-md shadow-[inset_0_1px_0_oklch(1_0_0/85%)]',
+    },
+    {
+      value: 'frosted',
+      label: t('Frosted'),
+      previewClass: 'bg-background/85 backdrop-blur-xl',
+    },
+    {
+      value: 'solid',
+      label: t('Solid'),
+      previewClass: 'bg-card',
+    },
+  ]
+
+  return (
+    <div>
+      <SectionTitle
+        title={t('Glass material')}
+        showReset={customization.glassMaterial !== defaults.glassMaterial}
+        onReset={() => setGlassMaterial(defaults.glassMaterial)}
+      />
+      <Radio
+        value={customization.glassMaterial}
+        onValueChange={(v) => setGlassMaterial(v as GlassMaterial)}
+        className='grid w-full grid-cols-3 gap-4'
+        aria-label={t('Select glass material')}
+      >
+        {options.map((option) => (
+          <Item
+            key={option.value}
+            value={option.value}
+            className='group flex flex-col items-stretch outline-none'
+            aria-label={option.label}
+          >
+            <div
+              className={cn(
+                'ring-border relative h-12 overflow-hidden rounded-lg ring-[1px] transition',
+                'group-data-checked:ring-primary group-data-checked:shadow-md',
+                'group-focus-visible:ring-2',
+                'group-hover:ring-primary/60'
+              )}
+            >
+              <div
+                aria-hidden='true'
+                className='absolute inset-0 bg-[radial-gradient(circle_at_25%_25%,var(--chart-1),transparent_65%),radial-gradient(circle_at_80%_75%,var(--chart-2),transparent_65%)] opacity-45'
+              />
+              <div
+                aria-hidden='true'
+                className={cn(
+                  'absolute inset-1.5 rounded-md border border-white/40 dark:border-white/15',
+                  option.previewClass
+                )}
+              />
+              <CircleCheck
+                className={cn(
+                  'fill-primary stroke-primary-foreground absolute top-1 right-1 z-10 size-4',
+                  'group-data-unchecked:hidden'
+                )}
+                aria-hidden='true'
+              />
+            </div>
+            <div className='mt-1.5 truncate text-center text-xs'>
+              {option.label}
+            </div>
+          </Item>
+        ))}
+      </Radio>
+    </div>
+  )
+}
+
+function GlassAmbientConfig() {
+  const { t } = useTranslation()
+  const { defaults, customization, setGlassAmbient } = useThemeCustomization()
+
+  return (
+    <div>
+      <SectionTitle
+        title={t('Ambient atmosphere')}
+        showReset={customization.glassAmbient !== defaults.glassAmbient}
+        onReset={() => setGlassAmbient(defaults.glassAmbient)}
+      />
+      <Radio
+        value={customization.glassAmbient}
+        onValueChange={(v) => setGlassAmbient(v as GlassAmbient)}
+        className='grid w-full grid-cols-5 gap-2.5'
+        aria-label={t('Select ambient atmosphere')}
+      >
+        {GLASS_AMBIENT_PRESETS.map((ambient) => (
+          <Item
+            key={ambient.value}
+            value={ambient.value}
+            className='group flex flex-col items-stretch outline-none'
+            aria-label={t(ambient.labelKey)}
+          >
+            <div
+              className={cn(
+                'ring-border relative h-11 overflow-hidden rounded-lg ring-[1px] transition',
+                'group-data-checked:ring-primary group-data-checked:shadow-md',
+                'group-focus-visible:ring-2',
+                'group-hover:ring-primary/60'
+              )}
+            >
+              <div
+                aria-hidden='true'
+                className='absolute inset-0'
+                style={{
+                  background: `linear-gradient(135deg, ${ambient.swatches[0]} 0%, ${ambient.swatches[1]} 100%)`,
+                }}
+              />
+              <CircleCheck
+                className={cn(
+                  'fill-primary stroke-primary-foreground absolute top-1 right-1 z-10 size-4',
+                  'group-data-unchecked:hidden'
+                )}
+                aria-hidden='true'
+              />
+            </div>
+            <div className='mt-1.5 truncate text-center text-xs'>
+              {t(ambient.labelKey)}
+            </div>
+          </Item>
+        ))}
+      </Radio>
     </div>
   )
 }

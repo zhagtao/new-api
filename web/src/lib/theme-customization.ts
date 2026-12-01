@@ -27,7 +27,7 @@ export const THEME_PRESETS = [
   {
     value: 'default',
     name: 'Default',
-    swatches: ['oklch(0.72 0.18 250)', 'oklch(0.7 0.12 280)'],
+    swatches: ['oklch(0.97 0.002 264)', 'oklch(0.556 0.193 255.8)'],
   },
   {
     // Inspired by Anthropic's official brand language: warm cream canvas
@@ -83,6 +83,13 @@ export type ThemePreset = (typeof THEME_PRESETS)[number]['value']
 export type ThemeRadius = 'default' | 'none' | 'sm' | 'md' | 'lg' | 'xl'
 export type ThemeScale = 'default' | 'sm' | 'lg' | 'xl'
 export type ContentLayout = 'full' | 'centered'
+export type GlassMaterial = 'liquid' | 'frosted' | 'solid'
+export type GlassAmbient =
+  | 'glacier'
+  | 'aurora'
+  | 'champagne'
+  | 'obsidian'
+  | 'minimal'
 
 /**
  * Font axis for the theme.
@@ -109,6 +116,8 @@ export type ThemeCustomization = {
   radius: ThemeRadius
   scale: ThemeScale
   contentLayout: ContentLayout
+  glassMaterial: GlassMaterial
+  glassAmbient: GlassAmbient
 }
 
 export const DEFAULT_THEME_CUSTOMIZATION: ThemeCustomization = {
@@ -117,6 +126,8 @@ export const DEFAULT_THEME_CUSTOMIZATION: ThemeCustomization = {
   radius: 'default',
   scale: 'default',
   contentLayout: 'full',
+  glassMaterial: 'liquid',
+  glassAmbient: 'glacier',
 }
 
 export const THEME_PRESET_VALUES = new Set(
@@ -149,6 +160,52 @@ export const CONTENT_LAYOUT_VALUES: ReadonlySet<ContentLayout> = new Set([
   'full',
   'centered',
 ])
+
+export const GLASS_MATERIAL_VALUES: ReadonlySet<GlassMaterial> = new Set([
+  'liquid',
+  'frosted',
+  'solid',
+])
+
+export const GLASS_AMBIENT_VALUES: ReadonlySet<GlassAmbient> = new Set([
+  'glacier',
+  'aurora',
+  'champagne',
+  'obsidian',
+  'minimal',
+])
+
+export const GLASS_AMBIENT_PRESETS: readonly {
+  value: GlassAmbient
+  labelKey: string
+  swatches: readonly [string, string]
+}[] = [
+  {
+    value: 'glacier',
+    labelKey: 'Glacier',
+    swatches: ['oklch(1 0 0)', 'oklch(0.945 0.004 264)'],
+  },
+  {
+    value: 'aurora',
+    labelKey: 'Aurora',
+    swatches: ['oklch(0.85 0.07 162)', 'oklch(0.88 0.03 200)'],
+  },
+  {
+    value: 'champagne',
+    labelKey: 'Champagne',
+    swatches: ['oklch(0.89 0.08 72)', 'oklch(0.88 0.09 28)'],
+  },
+  {
+    value: 'obsidian',
+    labelKey: 'Obsidian',
+    swatches: ['oklch(0.22 0.004 260)', 'oklch(0.42 0.006 260)'],
+  },
+  {
+    value: 'minimal',
+    labelKey: 'Minimal',
+    swatches: ['oklch(0.95 0.002 240)', 'oklch(0.85 0.004 240)'],
+  },
+]
 
 /**
  * Preset → default font mapping. Used by the provider to resolve the user's

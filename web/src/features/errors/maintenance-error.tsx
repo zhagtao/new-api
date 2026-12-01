@@ -18,25 +18,33 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { useTranslation } from 'react-i18next'
 
+import { GlassSurface } from '@/components/liquid-glass'
 import { Button } from '@/components/ui/button'
 
 export function MaintenanceError() {
   const { t } = useTranslation()
   return (
-    <div className='h-svh'>
-      <div className='m-auto flex h-full w-full flex-col items-center justify-center gap-2'>
-        <h1 className='text-[7rem] leading-tight font-bold'>503</h1>
-        <span className='font-medium'>
+    <div className='flex min-h-svh items-center justify-center px-4 py-12'>
+      <GlassSurface
+        variant='chrome'
+        className='flex w-full max-w-md flex-col items-center gap-3 rounded-[28px] px-6 py-10 text-center sm:px-10 sm:py-12'
+      >
+        <h1 className='font-mono text-[5.5rem] leading-none font-bold tracking-tight tabular-nums'>
+          503
+        </h1>
+        <span className='text-lg font-semibold'>
           {t('Website is under maintenance!')}
         </span>
-        <p className='text-muted-foreground text-center'>
+        <p className='text-muted-foreground text-sm leading-relaxed'>
           {t('The site is not available at the moment.')} <br />
           {t("We'll be back online shortly.")}
         </p>
-        <div className='mt-6 flex gap-4'>
-          <Button variant='outline'>{t('Learn more')}</Button>
+        <div className='mt-5 flex justify-center gap-3'>
+          <Button variant='outline' className='rounded-full px-5'>
+            {t('Learn more')}
+          </Button>
         </div>
-      </div>
+      </GlassSurface>
     </div>
   )
 }

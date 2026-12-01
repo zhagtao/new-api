@@ -25,13 +25,16 @@ export function Header({ className, children, ...props }: HeaderProps) {
   return (
     <header
       className={cn(
-        'sticky top-0 z-40 h-[var(--app-header-height,3rem)] w-full shrink-0 bg-transparent',
+        'sticky top-2 z-40 mx-2 mt-2 h-[calc(var(--app-header-height,3.75rem)-0.5rem)] shrink-0 sm:top-2.5 sm:mx-3 sm:mt-2.5',
         className
       )}
       {...props}
     >
-      <div className='flex h-full items-center gap-1.5 px-2 sm:gap-2 sm:px-3'>
-        <SidebarTrigger variant='ghost' className='size-8' />
+      <div className='liquid-glass-chrome flex h-full items-center gap-1.5 rounded-2xl px-2.5 sm:gap-2 sm:px-3.5'>
+        <SidebarTrigger
+          variant='ghost'
+          className='hover:bg-foreground/6 size-8 rounded-full'
+        />
         {children}
       </div>
     </header>

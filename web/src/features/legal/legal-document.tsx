@@ -21,6 +21,7 @@ import { FileWarning } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { PublicLayout } from '@/components/layout'
+import { GlassSurface } from '@/components/liquid-glass'
 import { RichContent } from '@/components/rich-content'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -58,11 +59,11 @@ export function LegalDocument({
   if (isLoading) {
     return (
       <PublicLayout>
-        <div className='mx-auto flex max-w-4xl flex-col gap-4 py-12'>
-          <Skeleton className='h-8 w-[45%]' />
-          <Skeleton className='h-4 w-full' />
-          <Skeleton className='h-4 w-[90%]' />
-          <Skeleton className='h-4 w-[80%]' />
+        <div className='mx-auto flex max-w-4xl flex-col gap-4 pt-24 pb-12 sm:pt-28'>
+          <Skeleton className='h-8 w-[45%] rounded-full' />
+          <Skeleton className='h-4 w-full rounded-full' />
+          <Skeleton className='h-4 w-[90%] rounded-full' />
+          <Skeleton className='h-4 w-[80%] rounded-full' />
         </div>
       </PublicLayout>
     )
@@ -71,10 +72,10 @@ export function LegalDocument({
   if (!success || !hasContent) {
     return (
       <PublicLayout>
-        <div className='mx-auto max-w-2xl py-12'>
-          <Card className='border-dashed'>
+        <div className='mx-auto max-w-2xl pt-24 pb-12 sm:pt-28'>
+          <Card className='rounded-2xl border-dashed'>
             <CardHeader className='flex flex-row items-center gap-4'>
-              <div className='bg-muted rounded-lg p-2'>
+              <div className='liquid-glass-pill rounded-xl p-2.5'>
                 <FileWarning className='text-muted-foreground h-5 w-5' />
               </div>
               <div className='space-y-1'>
@@ -93,8 +94,8 @@ export function LegalDocument({
   if (isUrl) {
     return (
       <PublicLayout>
-        <div className='mx-auto max-w-2xl py-12'>
-          <Card>
+        <div className='mx-auto max-w-2xl pt-24 pb-12 sm:pt-28'>
+          <Card className='rounded-2xl'>
             <CardHeader>
               <CardTitle>{title}</CardTitle>
             </CardHeader>
@@ -105,6 +106,7 @@ export function LegalDocument({
                 )}
               </p>
               <Button
+                className='rounded-full'
                 render={
                   <a
                     href={rawContent}
@@ -127,16 +129,21 @@ export function LegalDocument({
       {contentIsHtml ? (
         <RichContent mode='html' htmlVariant='isolated' content={rawContent} />
       ) : (
-        <div className='mx-auto max-w-4xl space-y-6 py-12'>
-          <div className='space-y-2'>
-            <h1 className='text-3xl font-semibold tracking-tight'>{title}</h1>
-          </div>
+        <div className='mx-auto max-w-4xl pt-24 pb-12 sm:pt-28'>
+          <GlassSurface
+            variant='card'
+            className='space-y-6 rounded-[28px] p-6 sm:p-10'
+          >
+            <div className='space-y-2 border-b border-(--glass-border) pb-4'>
+              <h1 className='text-3xl font-semibold tracking-tight'>{title}</h1>
+            </div>
 
-          <RichContent
-            mode='markdown'
-            content={rawContent}
-            className='prose-neutral dark:prose-invert max-w-none'
-          />
+            <RichContent
+              mode='markdown'
+              content={rawContent}
+              className='prose-neutral dark:prose-invert max-w-none'
+            />
+          </GlassSurface>
         </div>
       )}
     </PublicLayout>

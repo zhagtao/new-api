@@ -55,7 +55,10 @@ function TableHeader({ className, ...props }: React.ComponentProps<'thead'>) {
   return (
     <thead
       data-slot='table-header'
-      className={cn('[&_tr]:border-b', className)}
+      className={cn(
+        'bg-(--table-header) [&_tr]:border-(--glass-border) [&_tr]:border-b',
+        className
+      )}
       {...props}
     />
   )
@@ -89,7 +92,7 @@ function TableRow({ className, ...props }: React.ComponentProps<'tr'>) {
     <tr
       data-slot='table-row'
       className={cn(
-        'group data-[state=selected]:bg-muted border-b transition-colors hover:[background-color:color-mix(in_oklch,var(--muted)_50%,var(--background))] has-aria-expanded:[background-color:color-mix(in_oklch,var(--muted)_50%,var(--background))]',
+        'group border-(--glass-border) data-[state=selected]:bg-primary/8 hover:bg-foreground/4 has-aria-expanded:bg-foreground/4 border-b transition-colors',
         className
       )}
       {...props}
