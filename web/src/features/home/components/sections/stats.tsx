@@ -1,133 +1,82 @@
-/*
-Copyright (C) 2023-2026 QuantumNous
-
-This program is free software: you can redistribute it and/or modify
-it under the terms of the GNU Affero General Public License as
-published by the Free Software Foundation, either version 3 of the
-License, or (at your option) any later version.
-
-This program is distributed in the hope that it will be useful,
-but WITHOUT ANY WARRANTY; without even the implied warranty of
-MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
-GNU Affero General Public License for more details.
-
-You should have received a copy of the GNU Affero General Public License
-along with this program. If not, see <https://www.gnu.org/licenses/>.
-
-For commercial licensing, please contact support@quantumnous.com
-*/
-import { useRef, useEffect, useCallback } from 'react'
+import {
+  Anthropic,
+  Cohere,
+  DeepSeek,
+  Gemini,
+  Meta,
+  Mistral,
+  OpenAI,
+  Qwen,
+} from '@lobehub/icons'
 import { useTranslation } from 'react-i18next'
 
+import { AnimateInView } from '@/components/animate-in-view'
 import { GlassSurface } from '@/components/liquid-glass'
-
-interface CounterProps {
-  end: number
-  suffix?: string
-  prefix?: string
-  duration?: number
-  decimals?: number
-}
-
-function Counter(props: CounterProps) {
-  const { end, suffix = '', prefix = '', duration = 1600, decimals = 0 } = props
-  const ref = useRef<HTMLSpanElement>(null)
-  const startedRef = useRef(false)
-
-  const formatValue = useCallback(
-    (v: number) =>
-      decimals > 0 ? v.toFixed(decimals) : Math.round(v).toLocaleString(),
-    [decimals]
-  )
-
-  const animate = useCallback(() => {
-    const el = ref.current
-    if (!el) return
-    const start = performance.now()
-    const step = (now: number) => {
-      const progress = Math.min((now - start) / duration, 1)
-      const eased = 1 - Math.pow(1 - progress, 3)
-      el.textContent = `${prefix}${formatValue(eased * end)}${suffix}`
-      if (progress < 1) requestAnimationFrame(step)
-    }
-    requestAnimationFrame(step)
-  }, [end, duration, prefix, suffix, formatValue])
-
-  useEffect(() => {
-    const el = ref.current
-    if (!el) return
-
-    const mq = window.matchMedia('(prefers-reduced-motion: reduce)')
-    if (mq.matches) {
-      el.textContent = `${prefix}${formatValue(end)}${suffix}`
-      return
-    }
-
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting && !startedRef.current) {
-          startedRef.current = true
-          animate()
-          observer.unobserve(el)
-        }
-      },
-      { threshold: 0.5 }
-    )
-
-    observer.observe(el)
-    return () => observer.disconnect()
-  }, [animate, end, prefix, suffix, formatValue])
-
-  return (
-    <span ref={ref} className='tabular-nums'>
-      {prefix}0{suffix}
-    </span>
-  )
-}
+import { cn } from '@/lib/utils'
 
 interface StatsProps {
   className?: string
 }
 
-interface StatItem {
-  end: number
-  suffix: string
-  label: string
-  decimals?: number
-}
+const PROVIDERS = [
+  { name: 'OpenAI', Icon: OpenAI },
+  { name: 'Anthropic', Icon: Anthropic },
+  { name: 'Gemini', Icon: Gemini },
+  { name: 'DeepSeek', Icon: DeepSeek },
+  { name: 'Qwen', Icon: Qwen },
+  { name: 'Meta Llama', Icon: Meta },
+  { name: 'Mistral', Icon: Mistral },
+  { name: 'Cohere', Icon: Cohere },
+] as const
 
-export function Stats(_props: StatsProps) {
+const CAPABILITIES = [
+  'Chat Completions',
+  'Reasoning',
+  'Vision',
+  'Audio',
+  'Video',
+  'Embeddings',
+] as const
+
+export function Stats(props: StatsProps) {
   const { t } = useTranslation()
 
-  const stats: StatItem[] = [
-    { end: 50, suffix: '+', label: t('upstream services integrated') },
-    { end: 100, suffix: '+', label: t('model billing support') },
-    { end: 50, suffix: '+', label: t('compatible API routes') },
-    { end: 10, suffix: '+', label: t('scheduling controls') },
-  ]
-
   return (
-    <section className='relative z-10 px-4 py-4 sm:px-6'>
-      <GlassSurface
-        variant='card'
-        className='mx-auto max-w-6xl rounded-[28px] px-6 py-8 md:px-10 md:py-10'
-      >
-        <div className='grid grid-cols-2 gap-8 divide-(--glass-border) md:grid-cols-4 md:gap-0 md:divide-x'>
-          {stats.map((s) => (
-            <div
-              key={s.label}
-              className='flex flex-col items-center px-4 text-center'
-            >
-              <span className='text-3xl font-bold tracking-tight md:text-4xl'>
-                <Counter end={s.end} suffix={s.suffix} decimals={s.decimals} />
-              </span>
-              <span className='text-muted-foreground mt-1.5 text-xs font-medium'>
-                {s.label}
-              </span>
+    <section className={cn('relative z-10 px-4 py-8 sm:px-6', props.className)}>
+      <AnimateInView className='mx-auto max-w-6xl' animation='fade-up'>
+        <GlassSurface
+          variant='card'
+          className='rounded-[28px] px-6 py-7 sm:px-8 sm:py-8'
+        >
+          <div className='flex flex-col items-center justify-between gap-2 text-center sm:flex-row sm:text-left'>
+            <p className='text-muted-foreground text-xs font-semibold tracking-[0.14em] uppercase'>
+              {t('Compatible Model Ecosystem')}
+            </p>
+            <div className='flex flex-wrap items-center justify-center gap-1.5'>
+              {CAPABILITIES.map((cap) => (
+                <span
+                  key={cap}
+                  className='text-muted-foreground rounded-full border border-(--glass-border) bg-(--glass-input-bg) px-2.5 py-0.5 font-mono text-[10.5px]'
+                >
+                  {t(cap)}
+                </span>
+              ))}
             </div>
-          ))}
-        </div>
-      </GlassSurface>
+          </div>
+
+          <div className='mt-5 grid grid-cols-2 gap-2.5 sm:grid-cols-4 lg:grid-cols-8'>
+            {PROVIDERS.map(({ name, Icon }) => (
+              <div
+                key={name}
+                className='liquid-glass-pill flex items-center justify-center gap-2 rounded-2xl px-3 py-2.5 text-xs font-medium text-foreground/85 transition-transform duration-200 hover:-translate-y-0.5'
+              >
+                <Icon size={16} className='shrink-0' />
+                <span className='truncate'>{name}</span>
+              </div>
+            ))}
+          </div>
+        </GlassSurface>
+      </AnimateInView>
     </section>
   )
 }

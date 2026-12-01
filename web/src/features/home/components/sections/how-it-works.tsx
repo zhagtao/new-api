@@ -1,22 +1,5 @@
-/*
-Copyright (C) 2023-2026 QuantumNous
-
-This program is free software: you can redistribute it and/or modify
-it under the terms of the GNU Affero General Public License as
-published by the Free Software Foundation, either version 3 of the
-License, or (at your option) any later version.
-
-This program is distributed in the hope that it will be useful,
-but WITHOUT ANY WARRANTY; without even the implied warranty of
-MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
-GNU Affero General Public License for more details.
-
-You should have received a copy of the GNU Affero General Public License
-along with this program. If not, see <https://www.gnu.org/licenses/>.
-
-For commercial licensing, please contact support@quantumnous.com
-*/
-import { Settings, Zap, BarChart3 } from 'lucide-react'
+import { Link } from '@tanstack/react-router'
+import { ArrowUpRight, KeyRound, LineChart, PlugZap } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { AnimateInView } from '@/components/animate-in-view'
@@ -27,64 +10,99 @@ export function HowItWorks() {
 
   const steps = [
     {
-      num: '1',
-      title: t('Configure'),
+      num: '01',
+      title: t('Issue an API Key'),
       desc: t(
-        'Add your API keys, set up channels and configure access permissions'
+        'Generate a scoped key with optional quota limits and model allowlists in seconds.'
       ),
-      icon: <Settings className='size-6' strokeWidth={1.5} />,
+      badge: 'sk-••••••••',
+      href: '/keys',
+      cta: t('Manage Keys'),
+      icon: KeyRound,
     },
     {
-      num: '2',
-      title: t('Connect'),
+      num: '02',
+      title: t('Connect Your Agent'),
       desc: t(
-        'Connect through OpenAI, Claude, Gemini, and other compatible API routes'
+        'Set the base URL in Claude Code, Codex CLI, Gemini CLI, or your IDE agent—native protocols work out of the box.'
       ),
-      icon: <Zap className='size-6' strokeWidth={1.5} />,
+      badge: 'ANTHROPIC_BASE_URL',
+      href: '/models',
+      cta: t('Browse Models'),
+      icon: PlugZap,
     },
     {
-      num: '3',
-      title: t('Monitor'),
-      desc: t('Track usage, costs and performance with real-time analytics'),
-      icon: <BarChart3 className='size-6' strokeWidth={1.5} />,
+      num: '03',
+      title: t('Track Usage & Spend'),
+      desc: t(
+        'Monitor token throughput, channel latency, and exact cost attribution in real time.'
+      ),
+      badge: 'Live Ledger',
+      href: '/dashboard',
+      cta: t('Open Console'),
+      icon: LineChart,
     },
   ]
 
   return (
-    <section className='relative z-10 px-4 py-20 sm:px-6 md:py-28'>
+    <section className='relative z-10 px-4 py-14 sm:px-6 md:py-20'>
       <div className='mx-auto max-w-6xl'>
-        <AnimateInView className='mb-14 text-center md:mb-16'>
-          <p className='text-muted-foreground mb-3 text-xs font-semibold tracking-[0.16em] uppercase'>
-            {t('How It Works')}
+        <AnimateInView className='mb-10 text-center md:mb-12'>
+          <p className='text-muted-foreground mb-2.5 text-xs font-semibold tracking-[0.16em] uppercase'>
+            {t('Quick Integration')}
           </p>
-          <h2 className='text-2xl font-bold tracking-tight md:text-3xl'>
-            {t('Three steps to get started')}
+          <h2 className='text-2xl font-bold tracking-[-0.025em] md:text-3xl'>
+            {t('From key creation to first token in minutes')}
           </h2>
         </AnimateInView>
 
-        <div className='grid gap-5 md:grid-cols-3 md:gap-6'>
-          {steps.map((step, i) => (
-            <AnimateInView key={step.num} delay={i * 150} animation='fade-up'>
-              <GlassSurface
-                variant='card'
-                interactive
-                className='relative flex h-full flex-col items-center rounded-[26px] p-8 text-center'
+        <div className='grid gap-5 md:grid-cols-3'>
+          {steps.map((step, i) => {
+            const Icon = step.icon
+            return (
+              <AnimateInView
+                key={step.num}
+                delay={i * 100}
+                animation='fade-up'
               >
-                <div className='relative mb-6'>
-                  <div className='liquid-glass-pill text-foreground/85 flex size-16 items-center justify-center rounded-2xl'>
-                    {step.icon}
+                <GlassSurface
+                  variant='card'
+                  interactive
+                  className='flex h-full flex-col justify-between rounded-[26px] p-6'
+                >
+                  <div>
+                    <div className='mb-5 flex items-center justify-between'>
+                      <div className='liquid-glass-pill text-primary flex size-10 items-center justify-center rounded-2xl'>
+                        <Icon className='size-4.5' />
+                      </div>
+                      <span className='text-muted-foreground/60 font-mono text-xs font-semibold'>
+                        {step.num}
+                      </span>
+                    </div>
+                    <h3 className='text-base font-semibold tracking-tight'>
+                      {step.title}
+                    </h3>
+                    <p className='text-muted-foreground mt-2 text-sm leading-relaxed'>
+                      {step.desc}
+                    </p>
                   </div>
-                  <div className='bg-primary text-primary-foreground absolute -top-2 -right-2 flex size-6 items-center justify-center rounded-full text-xs font-bold shadow-[inset_0_1px_0_oklch(1_0_0/30%)]'>
-                    {step.num}
+
+                  <div className='border-border/30 mt-6 flex items-center justify-between border-t pt-4'>
+                    <code className='text-muted-foreground rounded-lg border border-(--glass-border) bg-(--glass-input-bg) px-2 py-0.5 font-mono text-[11px]'>
+                      {step.badge}
+                    </code>
+                    <Link
+                      to={step.href}
+                      className='text-foreground/80 hover:text-primary inline-flex items-center gap-1 text-xs font-medium transition-colors'
+                    >
+                      {step.cta}
+                      <ArrowUpRight className='size-3.5' />
+                    </Link>
                   </div>
-                </div>
-                <h3 className='mb-2 text-base font-semibold'>{step.title}</h3>
-                <p className='text-muted-foreground max-w-[240px] text-sm leading-relaxed'>
-                  {step.desc}
-                </p>
-              </GlassSurface>
-            </AnimateInView>
-          ))}
+                </GlassSurface>
+              </AnimateInView>
+            )
+          })}
         </div>
       </div>
     </section>

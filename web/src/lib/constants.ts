@@ -16,13 +16,15 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
+import { BRAND_CONFIG } from '@/config/brand'
+
 /**
  * Application-wide constants
  */
 
 // System Configuration Defaults
-export const DEFAULT_SYSTEM_NAME = 'New API'
-export const DEFAULT_LOGO = '/logo.png'
+export const DEFAULT_SYSTEM_NAME = BRAND_CONFIG.name
+export const DEFAULT_LOGO = BRAND_CONFIG.logo
 
 // LocalStorage Keys
 export const STORAGE_KEYS = {

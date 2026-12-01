@@ -16,6 +16,8 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
+import { BrandMark } from '@/components/brand-mark'
+import { isDefaultBrandLogo } from '@/config/brand'
 import { cn } from '@/lib/utils'
 
 interface HeaderLogoProps {
@@ -28,23 +30,26 @@ interface HeaderLogoProps {
 
 /**
  * Logo component for header with loading state
- * Shows image only when fully loaded for smooth UX
+ * Renders the vector BrandMark immediately for default branding, and fades in custom logos.
  */
-export function HeaderLogo({
-  src,
-  alt = 'logo',
-  loading,
-  logoLoaded,
-  className,
-}: HeaderLogoProps) {
+export function HeaderLogo(props: HeaderLogoProps) {
+  if (isDefaultBrandLogo(props.src)) {
+    return (
+      <BrandMark
+        alt={props.alt ?? 'logo'}
+        className={cn('size-7 rounded-lg', props.className)}
+      />
+    )
+  }
+
   return (
     <img
-      src={src}
-      alt={alt}
+      src={props.src}
+      alt={props.alt ?? 'logo'}
       className={cn(
-        'h-6 w-6 rounded-full transition-opacity duration-200',
-        !loading && logoLoaded ? 'opacity-100' : 'opacity-0',
-        className
+        'h-6 w-6 rounded-lg transition-opacity duration-200',
+        !props.loading && props.logoLoaded ? 'opacity-100' : 'opacity-0',
+        props.className
       )}
     />
   )

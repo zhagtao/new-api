@@ -42,18 +42,16 @@ export function AuthenticatedLayout(props: AuthenticatedLayoutProps) {
   return (
     <LayoutProvider>
       <SearchProvider>
-        <SidebarProvider defaultOpen={defaultOpen} className='flex-col'>
+        <SidebarProvider defaultOpen={defaultOpen}>
           <SkipToMain />
-          <AppHeader />
-          <div className='flex min-h-0 w-full flex-1'>
-            <AppSidebar />
+          <AppSidebar />
+          <div className='flex h-svh min-w-0 flex-1 flex-col overflow-hidden'>
+            <AppHeader />
             <SidebarInset
               className={cn(
                 '@container/content',
-                'h-[calc(100svh-var(--app-header-height,3.75rem)-1rem)] sm:h-[calc(100svh-var(--app-header-height,3.75rem)-1.25rem)]',
-                'mx-2 mt-2 mb-2 min-h-0 overflow-hidden rounded-[22px] sm:mx-3 sm:mt-2.5 sm:mb-2.5 sm:rounded-[26px]',
-                'md:peer-data-[variant=floating]:ml-0 md:peer-data-[variant=inset]:ml-0',
-                'md:peer-data-[state=collapsed]:peer-data-[collapsible=offcanvas]:ml-3'
+                'mx-2 mt-1.5 mb-2 min-h-0 flex-1 overflow-hidden rounded-[22px] sm:mx-3 sm:mt-2 sm:mb-2.5 sm:rounded-[26px]',
+                'md:peer-data-[variant=floating]:ml-0 md:peer-data-[variant=inset]:ml-0'
               )}
             >
               {props.children ?? <AnimatedOutlet />}

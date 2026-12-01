@@ -1,249 +1,195 @@
-/*
-Copyright (C) 2023-2026 QuantumNous
-
-This program is free software: you can redistribute it and/or modify
-it under the terms of the GNU Affero General Public License as
-published by the Free Software Foundation, either version 3 of the
-License, or (at your option) any later version.
-
-This program is distributed in the hope that it will be useful,
-but WITHOUT ANY WARRANTY; without even the implied warranty of
-MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
-GNU Affero General Public License for more details.
-
-You should have received a copy of the GNU Affero General Public License
-along with this program. If not, see <https://www.gnu.org/licenses/>.
-
-For commercial licensing, please contact support@quantumnous.com
-*/
-import {
-  Zap,
-  Shield,
-  Globe,
-  Code,
-  Gauge,
-  DollarSign,
-  Users,
-  HeartHandshake,
-} from 'lucide-react'
+import { Activity, GitBranch, KeyRound, ShieldCheck } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { AnimateInView } from '@/components/animate-in-view'
 import { GlassSurface } from '@/components/liquid-glass'
+import { cn } from '@/lib/utils'
 
 interface FeaturesProps {
   className?: string
 }
 
-export function Features(_props: FeaturesProps) {
+export function Features(props: FeaturesProps) {
   const { t } = useTranslation()
 
-  const features = [
+  const cards = [
     {
-      id: 'fast',
-      num: '01',
-      title: t('Lightning Fast'),
+      id: 'protocol',
+      span: 'lg:col-span-7',
+      icon: GitBranch,
+      eyebrow: t('Protocol Layer'),
+      title: t('Unified Multi-Protocol Translation'),
       desc: t(
-        'Optimized network architecture ensures millisecond response times'
+        'Speak OpenAI, Anthropic Messages, or Gemini native formats on the edge while routing transparently to any configured upstream.'
       ),
-      span: 'md:col-span-2',
-      icon: <Zap className='text-foreground/80 size-4' />,
       visual: (
-        <div className='mt-4 grid grid-cols-3 gap-2'>
-          {['OpenAI', 'Claude', 'Gemini', 'DeepSeek', 'Qwen', 'Llama'].map(
-            (name) => (
-              <div
-                key={name}
-                className='text-muted-foreground hover:text-foreground flex items-center justify-center rounded-lg border border-(--glass-border) bg-(--glass-input-bg) px-3 py-2 text-xs transition-colors duration-300 hover:border-(--glass-border-strong) hover:bg-(--glass-pill-active-bg)'
-              >
-                {name}
+        <div className='mt-5 grid grid-cols-3 gap-2'>
+          {[
+            { label: '/v1/chat/completions', tag: 'OpenAI' },
+            { label: '/v1/messages', tag: 'Anthropic' },
+            { label: '/v1beta/models', tag: 'Gemini' },
+          ].map((route) => (
+            <div
+              key={route.label}
+              className='rounded-2xl border border-(--glass-border) bg-(--glass-input-bg) px-3 py-2.5'
+            >
+              <div className='text-primary text-[10px] font-semibold tracking-wider uppercase'>
+                {route.tag}
               </div>
-            )
-          )}
+              <div className='text-foreground/85 mt-1 truncate font-mono text-[11px]'>
+                {route.label}
+              </div>
+            </div>
+          ))}
         </div>
       ),
     },
     {
-      id: 'secure',
-      num: '02',
-      title: t('Secure & Reliable'),
+      id: 'routing',
+      span: 'lg:col-span-5',
+      icon: Activity,
+      eyebrow: t('Reliability'),
+      title: t('Weighted Routing & Failover'),
       desc: t(
-        'Enterprise-grade security with comprehensive permission management'
+        'Distribute traffic by priority and weight with automatic retry across healthy upstream channels.'
       ),
-      span: 'md:col-span-1',
-      icon: <Shield className='size-4 text-emerald-400' />,
       visual: (
-        <div className='mt-4 flex items-center justify-center'>
-          <div className='relative'>
-            <div className='flex size-16 items-center justify-center rounded-2xl border border-emerald-500/20 bg-emerald-500/5'>
-              <Shield
-                className='size-7 text-emerald-500/70'
-                strokeWidth={1.5}
-              />
+        <div className='mt-5 space-y-2'>
+          {[
+            { channel: 'Primary Cluster', status: 'Healthy', latency: '42ms' },
+            { channel: 'Secondary Fallback', status: 'Standby', latency: '68ms' },
+          ].map((node) => (
+            <div
+              key={node.channel}
+              className='flex items-center justify-between rounded-2xl border border-(--glass-border) bg-(--glass-input-bg) px-3.5 py-2 text-xs'
+            >
+              <span className='flex items-center gap-2 font-medium'>
+                <span className='size-2 rounded-full bg-emerald-500' />
+                {node.channel}
+              </span>
+              <span className='text-muted-foreground font-mono text-[11px] tabular-nums'>
+                {node.latency}
+              </span>
             </div>
-            <div className='absolute -top-1 -right-1 flex size-4 items-center justify-center rounded-full bg-emerald-500'>
-              <svg
-                className='size-2.5 text-white'
-                fill='none'
-                viewBox='0 0 24 24'
-                stroke='currentColor'
-                strokeWidth={3}
-              >
-                <path
-                  strokeLinecap='round'
-                  strokeLinejoin='round'
-                  d='m4.5 12.75 6 6 9-13.5'
-                />
-              </svg>
+          ))}
+        </div>
+      ),
+    },
+    {
+      id: 'observability',
+      span: 'lg:col-span-5',
+      icon: ShieldCheck,
+      eyebrow: t('Observability'),
+      title: t('Real-Time Token & Cost Ledger'),
+      desc: t(
+        'Inspect every request with prompt/completion token counts, model pricing breakdowns, and per-user spend analytics.'
+      ),
+      visual: (
+        <div className='mt-5 grid grid-cols-3 gap-2'>
+          {[
+            { label: t('Input'), value: '12.4K' },
+            { label: t('Output'), value: '3.8K' },
+            { label: t('Cost'), value: '$0.084' },
+          ].map((metric) => (
+            <div
+              key={metric.label}
+              className='rounded-2xl border border-(--glass-border) bg-(--glass-input-bg) px-3 py-2.5 text-center'
+            >
+              <div className='text-muted-foreground text-[10px] font-medium'>
+                {metric.label}
+              </div>
+              <div className='mt-1 font-mono text-sm font-semibold tabular-nums'>
+                {metric.value}
+              </div>
             </div>
-          </div>
+          ))}
         </div>
       ),
     },
     {
-      id: 'global',
-      num: '03',
-      title: t('Global Coverage'),
-      desc: t('Multi-region deployment for stable global access'),
-      span: 'md:col-span-1',
-      icon: <Globe className='text-foreground/80 size-4' />,
+      id: 'governance',
+      span: 'lg:col-span-7',
+      icon: KeyRound,
+      eyebrow: t('Governance'),
+      title: t('Enterprise API Key Control'),
+      desc: t(
+        'Issue scoped keys with hard quota caps, model allowlists, expiration windows, and IP restrictions for every team or app.'
+      ),
       visual: (
-        <div className='mt-4 space-y-2'>
-          {[t('Load Balancing'), t('Rate Limiting'), t('Cost Tracking')].map(
-            (step, i) => (
-              <div key={step} className='flex items-center gap-2'>
-                <div
-                  className={`flex size-6 items-center justify-center rounded-full text-[10px] font-bold ${
-                    i === 1
-                      ? 'text-foreground border border-(--glass-border-strong) bg-(--glass-pill-active-bg) shadow-xs'
-                      : 'text-muted-foreground border border-(--glass-border) bg-(--glass-input-bg)'
-                  }`}
-                >
-                  {i + 1}
-                </div>
-                <div className='bg-border/40 h-px flex-1' />
-                <span className='text-muted-foreground text-xs'>{step}</span>
-              </div>
-            )
-          )}
+        <div className='mt-5 flex flex-wrap gap-2'>
+          {[
+            t('Model Allowlist'),
+            t('Quota Caps'),
+            t('Group Routing'),
+            t('IP Restriction'),
+            t('Expiry Policy'),
+            t('Rate Limiting'),
+          ].map((policy) => (
+            <span
+              key={policy}
+              className='liquid-glass-pill text-foreground/85 rounded-full px-3 py-1.5 text-xs font-medium'
+            >
+              {policy}
+            </span>
+          ))}
         </div>
       ),
-    },
-    {
-      id: 'developer',
-      num: '04',
-      title: t('Developer Friendly'),
-      desc: t('Compatible API routes for common AI application workflows'),
-      span: 'md:col-span-2',
-      icon: <Code className='text-foreground/80 size-4' />,
-      visual: (
-        <div className='mt-4 flex items-center gap-3'>
-          <div className='flex -space-x-2'>
-            {['API', 'SDK', 'CLI', 'Docs'].map((n) => (
-              <div
-                key={n}
-                className='border-background from-muted to-muted/60 text-muted-foreground flex size-8 items-center justify-center rounded-full border-2 bg-gradient-to-br text-[9px] font-bold'
-              >
-                {n}
-              </div>
-            ))}
-          </div>
-          <div className='text-muted-foreground flex items-center gap-1.5 text-xs'>
-            <Code className='text-foreground/75 size-3.5' />
-            {t('Multi-protocol Compatible')}
-          </div>
-        </div>
-      ),
-    },
-  ]
-
-  const additionalFeatures = [
-    {
-      icon: <Gauge className='size-5' strokeWidth={1.5} />,
-      title: t('High Performance'),
-      desc: t('Support for high concurrency with automatic load balancing'),
-    },
-    {
-      icon: <DollarSign className='size-5' strokeWidth={1.5} />,
-      title: t('Transparent Billing'),
-      desc: t('Pay-as-you-go with real-time usage monitoring'),
-    },
-    {
-      icon: <Users className='size-5' strokeWidth={1.5} />,
-      title: t('Team Collaboration'),
-      desc: t('Multi-user management with flexible permission allocation'),
-    },
-    {
-      icon: <HeartHandshake className='size-5' strokeWidth={1.5} />,
-      title: t('Open Source'),
-      desc: t('Community driven, self-hosted, and extensible'),
     },
   ]
 
   return (
-    <section className='bg-foreground/[0.025] relative z-10 border-y border-(--glass-border) px-6 py-24 md:py-32 dark:bg-white/[0.02]'>
+    <section
+      className={cn(
+        'relative z-10 px-4 py-14 sm:px-6 md:py-20',
+        props.className
+      )}
+    >
       <div className='mx-auto max-w-6xl'>
-        <AnimateInView className='mb-16 max-w-lg'>
-          <p className='text-muted-foreground mb-3 text-xs font-medium tracking-widest uppercase'>
-            {t('Core Features')}
+        <AnimateInView className='mb-10 text-center md:mb-12'>
+          <p className='text-muted-foreground mb-2.5 text-xs font-semibold tracking-[0.16em] uppercase'>
+            {t('Core Architecture')}
           </p>
-          <h2 className='text-2xl leading-tight font-bold tracking-tight md:text-3xl'>
-            {t('Built for developers,')}
-            <br />
-            {t('designed for scale')}
+          <h2 className='text-2xl font-bold tracking-[-0.025em] md:text-3xl'>
+            {t('Engineered for production AI traffic')}
           </h2>
         </AnimateInView>
 
-        {/* Spatial Bento Glass Grid */}
-        <div className='grid gap-4 md:grid-cols-3'>
-          {features.map((f, i) => (
-            <AnimateInView
-              key={f.id}
-              delay={i * 150}
-              animation='scale-in'
-              className={f.span}
-            >
-              <GlassSurface
-                variant='card'
-                interactive
-                className='group flex h-full flex-col justify-between rounded-[26px] p-7 md:p-8'
+        <div className='grid grid-cols-1 gap-5 lg:grid-cols-12'>
+          {cards.map((card, index) => {
+            const Icon = card.icon
+            return (
+              <AnimateInView
+                key={card.id}
+                delay={index * 80}
+                animation='fade-up'
+                className={card.span}
               >
-                <div>
-                  <div className='mb-3 flex items-center gap-3'>
-                    <span className='liquid-glass-pill text-muted-foreground flex size-7 items-center justify-center rounded-full text-[10px] font-semibold tabular-nums'>
-                      {f.num}
-                    </span>
-                    <h3 className='text-sm font-semibold'>{f.title}</h3>
+                <GlassSurface
+                  variant='card'
+                  interactive
+                  className='flex h-full flex-col justify-between rounded-[28px] p-6 sm:p-7'
+                >
+                  <div>
+                    <div className='mb-4 flex items-center gap-2.5'>
+                      <div className='liquid-glass-pill text-primary flex size-9 items-center justify-center rounded-xl'>
+                        <Icon className='size-4' />
+                      </div>
+                      <span className='text-muted-foreground text-[11px] font-semibold tracking-[0.12em] uppercase'>
+                        {card.eyebrow}
+                      </span>
+                    </div>
+                    <h3 className='text-lg font-semibold tracking-tight'>
+                      {card.title}
+                    </h3>
+                    <p className='text-muted-foreground mt-2 text-sm leading-relaxed'>
+                      {card.desc}
+                    </p>
                   </div>
-                  <p className='text-muted-foreground text-sm leading-relaxed'>
-                    {f.desc}
-                  </p>
-                </div>
-                {f.visual}
-              </GlassSurface>
-            </AnimateInView>
-          ))}
-        </div>
-
-        {/* Additional features row */}
-        <div className='mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-4'>
-          {additionalFeatures.map((f, i) => (
-            <AnimateInView key={f.title} delay={i * 100} animation='fade-up'>
-              <GlassSurface
-                variant='card'
-                interactive
-                className='flex h-full flex-col items-center rounded-2xl p-6 text-center'
-              >
-                <div className='liquid-glass-pill text-foreground/80 mb-3 flex size-11 items-center justify-center rounded-2xl transition-transform duration-200 group-hover:scale-105'>
-                  {f.icon}
-                </div>
-                <h3 className='mb-1.5 text-sm font-semibold'>{f.title}</h3>
-                <p className='text-muted-foreground max-w-[210px] text-xs leading-relaxed'>
-                  {f.desc}
-                </p>
-              </GlassSurface>
-            </AnimateInView>
-          ))}
+                  {card.visual}
+                </GlassSurface>
+              </AnimateInView>
+            )
+          })}
         </div>
       </div>
     </section>

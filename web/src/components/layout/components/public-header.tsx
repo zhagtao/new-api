@@ -17,8 +17,11 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { Link, useNavigate, useRouterState } from '@tanstack/react-router'
+import { motion } from 'motion/react'
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+
+import { MOTION_TRANSITION } from '@/lib/motion'
 
 import { Dialog } from '@/components/dialog'
 import { LanguageSwitcher } from '@/components/language-switcher'
@@ -27,7 +30,6 @@ import { ProfileDropdown } from '@/components/profile-dropdown'
 import { ThemeSwitch } from '@/components/theme-switch'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
-import { SystemUpdateAction } from '@/features/system-update/system-update-action'
 import { useNotifications } from '@/hooks/use-notifications'
 import { useSystemConfig } from '@/hooks/use-system-config'
 import { useTopNavLinks } from '@/hooks/use-top-nav-links'
@@ -111,16 +113,15 @@ export function PublicHeader(props: PublicHeaderProps) {
   if (loading) logoContent = <Skeleton className='size-full rounded-lg' />
 
   let authContent = (
-    <Button
-      size='sm'
-      className='h-8 rounded-lg px-3.5 text-xs font-medium'
-      render={<Link to='/sign-in' />}
+    <Link
+      to='/sign-in'
+      className='text-foreground/80 hover:text-foreground inline-flex h-7 items-center px-1.5 text-[12px] font-normal tracking-[-0.01em] transition-colors duration-200'
     >
       {t('Sign in')}
-    </Button>
+    </Link>
   )
   if (isAuthenticated) authContent = <ProfileDropdown />
-  if (loading) authContent = <Skeleton className='h-8 w-20 rounded-lg' />
+  if (loading) authContent = <Skeleton className='h-5 w-12 rounded-full' />
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 20)
@@ -199,182 +200,168 @@ export function PublicHeader(props: PublicHeaderProps) {
 
   return (
     <>
-      <header className='apple-ribbon-drop pointer-events-none fixed inset-x-0 top-0 z-50'>
-        <div
-          className={cn(
-            'pointer-events-auto mx-auto transition-all duration-400 ease-out',
-            scrolled
-              ? 'max-w-[54rem] px-3 pt-2.5'
-              : 'max-w-7xl px-3 pt-3 md:px-6 md:pt-4'
-          )}
+      <header
+        className={cn(
+          'fixed inset-x-0 top-0 z-50 h-11 bg-[#fafafc]/82 backdrop-blur-[20px] backdrop-saturate-[180%] transition-colors duration-200 dark:bg-[#161617]/82',
+          scrolled
+            ? 'border-b border-black/[0.08] dark:border-white/[0.1]'
+            : 'border-b border-black/[0.04] dark:border-white/[0.06]',
+          props.className
+        )}
+      >
+        <nav
+          aria-label={t('Global navigation')}
+          className='mx-auto flex h-full max-w-[1024px] items-center justify-between gap-4 px-4 sm:px-6'
         >
-          <nav
-            className={cn(
-              'liquid-glass-chrome flex items-center justify-between gap-2 transition-all duration-400 ease-out',
-              scrolled
-                ? 'h-12 rounded-full pr-2 pl-4 shadow-[0_0_0_1px_var(--glass-border),var(--glass-shadow-md)]'
-                : 'h-14 rounded-2xl pr-2.5 pl-4'
-            )}
+          {/* Brand mark */}
+          <Link
+            to={homeUrl}
+            aria-label={displaySiteName}
+            title={displaySiteName}
+            className='group flex shrink-0 items-center gap-2 text-foreground/85 transition-opacity duration-200 hover:opacity-100'
           >
-            {/* Logo */}
-            <div className='@container/system-brand flex min-w-0 flex-1 items-center gap-1 lg:min-w-36'>
-              <Link
-                to={homeUrl}
-                className='group flex min-w-0 items-center gap-2.5'
-              >
-                <div className='flex size-7 shrink-0 items-center justify-center transition-all duration-300 group-hover:scale-105'>
-                  {logoContent}
-                </div>
-                <span
-                  className='max-w-48 truncate text-sm font-semibold tracking-tight'
-                  title={displaySiteName}
-                >
-                  {loading ? (
-                    <Skeleton className='h-4 w-16' />
-                  ) : (
-                    displaySiteName
-                  )}
-                </span>
-              </Link>
-              <SystemUpdateAction presentation='version' />
+            <div className='flex size-[18px] shrink-0 items-center justify-center overflow-hidden rounded-[5px]'>
+              {logoContent}
             </div>
+            <span className='max-w-36 truncate text-[12px] font-medium tracking-[-0.01em]'>
+              {loading ? (
+                <Skeleton className='h-3.5 w-14 rounded-full' />
+              ) : (
+                displaySiteName
+              )}
+            </span>
+          </Link>
 
-            {/* Desktop nav */}
-            <div className='hidden min-w-0 items-center gap-0.5 lg:flex'>
-              {links.map((link) => {
-                const isActive = pathname === link.href
-                if (link.external) {
-                  return (
-                    <a
-                      key={`${link.title}:${link.href}`}
-                      href={link.href}
-                      title={t(link.title)}
-                      target='_blank'
-                      rel='noopener noreferrer'
-                      aria-disabled={link.disabled}
-                      tabIndex={link.disabled ? -1 : undefined}
-                      onClick={(event) => handleNavLinkClick(event, link)}
-                      className={cn(
-                        'text-muted-foreground hover:text-foreground min-w-0 truncate rounded-lg px-3 py-1.5 text-sm font-medium transition-colors duration-200',
-                        link.disabled && 'pointer-events-none opacity-50'
-                      )}
-                    >
-                      {t(link.title)}
-                    </a>
-                  )
-                }
+          {/* Desktop centered Apple-style evenly distributed links */}
+          <div className='hidden h-full min-w-0 flex-1 items-center justify-center gap-6 lg:flex xl:gap-8'>
+            {links.map((link) => {
+              const isActive = pathname === link.href
+              if (link.external) {
                 return (
-                  <Link
+                  <a
                     key={`${link.title}:${link.href}`}
-                    to={link.href}
+                    href={link.href}
                     title={t(link.title)}
-                    disabled={link.disabled}
+                    target='_blank'
+                    rel='noopener noreferrer'
+                    aria-disabled={link.disabled}
+                    tabIndex={link.disabled ? -1 : undefined}
                     onClick={(event) => handleNavLinkClick(event, link)}
                     className={cn(
-                      'min-w-0 truncate rounded-full px-3.5 py-1.5 text-sm font-medium transition-all duration-200',
-                      isActive
-                        ? 'bg-(--glass-pill-active-bg) text-foreground shadow-[inset_0_1px_0_0_var(--glass-rim-highlight),var(--glass-shadow-sm)]'
-                        : 'text-muted-foreground hover:bg-foreground/6 hover:text-foreground',
-                      link.disabled && 'pointer-events-none opacity-50'
+                      'text-foreground/78 hover:text-foreground relative flex h-full items-center truncate text-[12px] font-normal tracking-[-0.01em] transition-colors duration-200',
+                      link.disabled && 'pointer-events-none opacity-45'
                     )}
                   >
                     {t(link.title)}
-                  </Link>
+                  </a>
                 )
-              })}
+              }
+              return (
+                <Link
+                  key={`${link.title}:${link.href}`}
+                  to={link.href}
+                  title={t(link.title)}
+                  disabled={link.disabled}
+                  onClick={(event) => handleNavLinkClick(event, link)}
+                  className={cn(
+                    'relative flex h-full items-center truncate text-[12px] tracking-[-0.01em] transition-colors duration-200',
+                    isActive
+                      ? 'text-foreground font-medium'
+                      : 'text-foreground/75 hover:text-foreground font-normal',
+                    link.disabled && 'pointer-events-none opacity-45'
+                  )}
+                >
+                  <span>{t(link.title)}</span>
+                  {isActive && (
+                    <motion.span
+                      layoutId='apple-global-nav-indicator'
+                      transition={MOTION_TRANSITION.liquidPill}
+                      className='bg-foreground/85 absolute inset-x-0 bottom-0 h-[1.5px] rounded-full'
+                    />
+                  )}
+                </Link>
+              )
+            })}
+          </div>
 
-              {(showLanguageSwitcher ||
-                showThemeSwitch ||
-                showNotifications) && (
-                <div className='bg-border/40 mx-2 h-4 w-px' />
-              )}
+          {/* Desktop right utility icons (minimal monochrome rhythm like Apple Search/Bag) */}
+          <div className='hidden shrink-0 items-center gap-1 lg:flex [&_button]:size-7 [&_button]:rounded-full [&_button]:text-foreground/75 [&_button]:hover:bg-foreground/[0.06] [&_button]:hover:text-foreground'>
+            {showLanguageSwitcher && <LanguageSwitcher />}
+            {showThemeSwitch && <ThemeSwitch />}
+            {showNotifications && (
+              <NotificationPopover
+                open={notifications.popoverOpen}
+                onOpenChange={notifications.setPopoverOpen}
+                unreadCount={notifications.unreadCount}
+                activeTab={notifications.activeTab}
+                onTabChange={notifications.setActiveTab}
+                notice={notifications.notice}
+                announcements={notifications.announcements}
+                loading={notifications.loading}
+              />
+            )}
+            {showAuthButtons && (
+              <div className='ms-1 flex items-center'>{authContent}</div>
+            )}
+          </div>
 
-              {showLanguageSwitcher && <LanguageSwitcher />}
-              {showThemeSwitch && <ThemeSwitch />}
-              {showNotifications && (
-                <NotificationPopover
-                  open={notifications.popoverOpen}
-                  onOpenChange={notifications.setPopoverOpen}
-                  unreadCount={notifications.unreadCount}
-                  activeTab={notifications.activeTab}
-                  onTabChange={notifications.setActiveTab}
-                  notice={notifications.notice}
-                  announcements={notifications.announcements}
-                  loading={notifications.loading}
+          {/* Mobile: compact actions + Apple 2-bar menu trigger */}
+          <div className='flex shrink-0 items-center gap-1 lg:hidden [&_button]:size-8 [&_button]:rounded-full'>
+            {showLanguageSwitcher && <LanguageSwitcher />}
+            {showThemeSwitch && <ThemeSwitch />}
+            {showAuthButtons && !loading && isAuthenticated && (
+              <ProfileDropdown />
+            )}
+            <Button
+              type='button'
+              variant='ghost'
+              size='icon'
+              className='size-8 text-foreground/80 hover:bg-transparent hover:text-foreground'
+              onClick={() => setMobileOpen((v) => !v)}
+              aria-label={t('Toggle navigation menu')}
+            >
+              <div className='relative size-4'>
+                <span
+                  className={cn(
+                    'absolute inset-x-0 block h-[1.25px] origin-center rounded-full bg-current transition-all duration-300',
+                    mobileOpen ? 'top-[7.5px] rotate-45' : 'top-[4.5px]'
+                  )}
                 />
-              )}
-
-              {showAuthButtons && (
-                <>
-                  <div className='bg-border/40 mx-1 h-4 w-px' />
-                  {authContent}
-                </>
-              )}
-            </div>
-
-            {/* Mobile: compact actions + hamburger */}
-            <div className='flex shrink-0 items-center gap-2 lg:hidden'>
-              {showThemeSwitch && <ThemeSwitch />}
-              {showAuthButtons && !loading && isAuthenticated && (
-                <ProfileDropdown />
-              )}
-              <Button
-                type='button'
-                variant='ghost'
-                size='icon'
-                className='size-9'
-                onClick={() => setMobileOpen((v) => !v)}
-                aria-label={t('Toggle navigation menu')}
-              >
-                <div className='relative size-4'>
-                  <span
-                    className={cn(
-                      'absolute inset-x-0 block h-[1.5px] origin-center rounded-full bg-current transition-all duration-300',
-                      mobileOpen ? 'top-[7px] rotate-45' : 'top-[3px]'
-                    )}
-                  />
-                  <span
-                    className={cn(
-                      'absolute inset-x-0 top-[7px] block h-[1.5px] rounded-full bg-current transition-all duration-300',
-                      mobileOpen ? 'scale-x-0 opacity-0' : 'opacity-100'
-                    )}
-                  />
-                  <span
-                    className={cn(
-                      'absolute inset-x-0 block h-[1.5px] origin-center rounded-full bg-current transition-all duration-300',
-                      mobileOpen ? 'top-[7px] -rotate-45' : 'top-[11px]'
-                    )}
-                  />
-                </div>
-              </Button>
-            </div>
-          </nav>
-        </div>
+                <span
+                  className={cn(
+                    'absolute inset-x-0 block h-[1.25px] origin-center rounded-full bg-current transition-all duration-300',
+                    mobileOpen ? 'top-[7.5px] -rotate-45' : 'top-[10.5px]'
+                  )}
+                />
+              </div>
+            </Button>
+          </div>
+        </nav>
       </header>
 
-      {/* Mobile full-screen overlay */}
+      {/* Mobile full-screen Apple-style curtain */}
       <div
         className={cn(
-          'liquid-glass-overlay fixed inset-0 z-40 rounded-none border-0 transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] lg:pointer-events-none lg:hidden',
+          'fixed inset-0 z-40 bg-[#fafafc]/95 backdrop-blur-2xl transition-all duration-400 ease-[cubic-bezier(0.16,1,0.3,1)] dark:bg-[#161617]/95 lg:pointer-events-none lg:hidden',
           mobileOpen
             ? 'pointer-events-auto opacity-100'
             : 'pointer-events-none opacity-0'
         )}
       >
-        <div className='flex h-full flex-col justify-between px-8 pt-20 pb-10'>
+        <div className='flex h-full flex-col justify-between px-9 pt-18 pb-10'>
           <nav className='flex flex-col gap-1'>
             {links.map((link, i) => {
               const isActive = pathname === link.href
               const linkClassName = cn(
-                'flex items-center gap-3 py-3 text-base font-medium tracking-tight transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]',
+                'flex items-center py-2 text-[26px] leading-tight font-semibold tracking-[-0.02em] transition-all duration-400 ease-[cubic-bezier(0.16,1,0.3,1)]',
                 mobileOpen
                   ? 'translate-y-0 opacity-100'
-                  : 'translate-y-4 opacity-0',
-                isActive ? 'text-foreground' : 'text-muted-foreground',
-                link.disabled && 'pointer-events-none opacity-50'
+                  : 'translate-y-3 opacity-0',
+                isActive ? 'text-foreground' : 'text-foreground/75',
+                link.disabled && 'pointer-events-none opacity-45'
               )
               const transitionStyle = {
-                transitionDelay: mobileOpen ? `${100 + i * 50}ms` : '0ms',
+                transitionDelay: mobileOpen ? `${60 + i * 40}ms` : '0ms',
               }
               if (link.external) {
                 return (
@@ -410,18 +397,18 @@ export function PublicHeader(props: PublicHeaderProps) {
 
           <div
             className={cn(
-              'flex flex-col gap-3 transition-all duration-500',
+              'flex flex-col gap-3 transition-all duration-400',
               mobileOpen
                 ? 'translate-y-0 opacity-100'
-                : 'translate-y-4 opacity-0'
+                : 'translate-y-3 opacity-0'
             )}
-            style={{ transitionDelay: mobileOpen ? '250ms' : '0ms' }}
+            style={{ transitionDelay: mobileOpen ? '200ms' : '0ms' }}
           >
             {showAuthButtons && (
               <Link
                 to={isAuthenticated ? '/dashboard' : '/sign-in'}
                 onClick={() => setMobileOpen(false)}
-                className='bg-foreground text-background inline-flex h-10 items-center justify-center rounded-lg text-sm font-medium transition-opacity hover:opacity-90 active:opacity-80'
+                className='bg-foreground text-background inline-flex h-11 items-center justify-center rounded-full text-sm font-medium transition-opacity hover:opacity-90 active:opacity-80'
               >
                 {isAuthenticated ? t('Go to Dashboard') : t('Sign in')}
               </Link>

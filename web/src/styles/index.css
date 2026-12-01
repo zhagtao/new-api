@@ -19,12 +19,11 @@ For commercial licensing, please contact support@quantumnous.com
 @import 'tailwindcss';
 @import 'tw-animate-css';
 @import 'shadcn/tailwind.css';
-@import '@fontsource-variable/public-sans';
-/* Editorial serif (Lora) backing the `serif` font axis and the Anthropic
- * preset's default typography. See `--font-serif` in theme.css for the
- * full Latin + CJK fallback stack and `theme-presets.css` for the cascade
- * that activates it. Loaded globally so font-switching is instantaneous
- * with no FOUT once the variable is fetched. */
+/* Open-source SIL OFL 1.1 fonts: Inter (UI sans) + JetBrains Mono (code/keys/metrics).
+ * CJK glyphs fall back to OS-installed system fonts via CSS font-family (no proprietary font files bundled). */
+@import '@fontsource-variable/inter';
+@import '@fontsource-variable/jetbrains-mono';
+/* Editorial serif (Lora, SIL OFL 1.1) backing the `serif` font axis. */
 @import '@fontsource-variable/lora';
 
 @import './theme.css';
@@ -108,16 +107,34 @@ For commercial licensing, please contact support@quantumnous.com
     scrollbar-color: var(--border) transparent;
   }
   html {
-    @apply overflow-x-hidden font-sans;
+    @apply overflow-x-hidden font-sans antialiased;
+    text-rendering: optimizeLegibility;
+    font-feature-settings:
+      'cv02' 1,
+      'cv03' 1,
+      'cv04' 1,
+      'cv11' 1;
   }
   body {
     @apply text-foreground min-h-svh w-full bg-transparent;
     /* Fallback canvas behind AmbientBackdrop so initial paint never flashes */
     background-color: var(--glass-canvas-bg);
-    /* Font is driven by the theme's font axis via `--font-body`
-     * (defined in theme.css, swapped by `[data-theme-font='...']` blocks
-     * in theme-presets.css). Defaults to the browser's sans-serif. */
     font-family: var(--font-body);
+  }
+  code,
+  kbd,
+  pre,
+  samp {
+    font-family: var(--font-mono);
+  }
+  h1,
+  h2,
+  h3 {
+    letter-spacing: -0.02em;
+  }
+  /* Consistent refined icon stroke weight for Lucide icons across the app */
+  svg.lucide {
+    stroke-width: 1.65;
   }
 
   /* Keep sticky headers stable while primitives lock body scrolling. */

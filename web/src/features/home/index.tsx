@@ -22,6 +22,7 @@ import { useTranslation } from 'react-i18next'
 import { PublicLayout } from '@/components/layout'
 import { Footer } from '@/components/layout/components/footer'
 import { RichContent } from '@/components/rich-content'
+import { Skeleton } from '@/components/ui/skeleton'
 import { useTheme } from '@/context/theme-provider'
 import { isLikelyHtml } from '@/lib/content-format'
 import { useAuthStore } from '@/stores/auth-store'
@@ -61,8 +62,15 @@ export function Home() {
   if (!isLoaded) {
     return (
       <PublicLayout showMainContainer={false}>
-        <main className='flex min-h-screen items-center justify-center'>
-          <div className='text-muted-foreground'>{t('Loading...')}</div>
+        <main className='mx-auto flex min-h-screen max-w-5xl flex-col items-center justify-center gap-6 px-4 pt-24 pb-16'>
+          <Skeleton className='h-7 w-44 rounded-full' />
+          <Skeleton className='h-14 w-full max-w-xl rounded-2xl' />
+          <Skeleton className='h-5 w-full max-w-md rounded-full' />
+          <div className='flex gap-3 pt-2'>
+            <Skeleton className='h-11 w-32 rounded-full' />
+            <Skeleton className='h-11 w-32 rounded-full' />
+          </div>
+          <Skeleton className='mt-6 h-64 w-full max-w-3xl rounded-[26px]' />
         </main>
       </PublicLayout>
     )

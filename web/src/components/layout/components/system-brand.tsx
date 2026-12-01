@@ -19,11 +19,13 @@ For commercial licensing, please contact support@quantumnous.com
 import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 
+import { BrandMark } from '@/components/brand-mark'
 import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
 } from '@/components/ui/sidebar'
+import { BRAND_CONFIG } from '@/config/brand'
 import { useStatus } from '@/hooks/use-status'
 import { useSystemConfig } from '@/hooks/use-system-config'
 import { cn } from '@/lib/utils'
@@ -51,9 +53,8 @@ export function SystemBrand(props: SystemBrandProps) {
   const { logo } = useSystemConfig()
 
   const variant = props.variant ?? 'sidebar'
-  const name = status?.system_name || props.defaultName || 'New API'
-  const version =
-    status?.version || props.defaultVersion || t('Unknown version')
+  const name = status?.system_name || props.defaultName || BRAND_CONFIG.name
+  const tagline = props.defaultVersion || t(BRAND_CONFIG.tagline)
 
   if (variant === 'inline') {
     return (
@@ -61,16 +62,12 @@ export function SystemBrand(props: SystemBrandProps) {
         to='/'
         aria-label={t('Go to home')}
         className={cn(
-          'text-foreground inline-flex h-7 min-w-0 items-center gap-1.5 rounded-md px-1.5 text-sm font-medium transition-colors outline-none select-none',
+          'text-foreground inline-flex h-8 min-w-0 items-center gap-2 rounded-xl px-2 text-sm font-semibold tracking-tight transition-colors outline-none select-none',
           'hover:bg-accent focus-visible:ring-ring/40 focus-visible:ring-2'
         )}
       >
-        <div className='flex size-5 shrink-0 items-center justify-center overflow-hidden rounded-md'>
-          <img
-            src={logo}
-            alt={t('Logo')}
-            className='size-full rounded-md object-cover'
-          />
+        <div className='flex size-6 shrink-0 items-center justify-center overflow-hidden rounded-lg'>
+          <BrandMark src={logo} alt={name} className='size-full rounded-lg' />
         </div>
         <span className='max-w-[12rem] truncate'>{name}</span>
       </Link>
@@ -82,19 +79,17 @@ export function SystemBrand(props: SystemBrandProps) {
       <SidebarMenuItem>
         <SidebarMenuButton
           size='lg'
-          className='hover:text-sidebar-foreground active:text-sidebar-foreground cursor-default hover:bg-transparent active:bg-transparent'
-          render={<div />}
+          className='hover:bg-accent/70 active:scale-[0.98] rounded-xl transition-all'
+          render={<Link to='/' aria-label={t('Go to home')} />}
         >
-          <div className='flex aspect-square size-8 items-center justify-center overflow-hidden rounded-lg'>
-            <img
-              src={logo}
-              alt={t('Logo')}
-              className='size-full rounded-lg object-cover'
-            />
+          <div className='flex aspect-square size-8 shrink-0 items-center justify-center overflow-hidden rounded-xl shadow-xs'>
+            <BrandMark src={logo} alt={name} className='size-full rounded-xl' />
           </div>
           <div className='grid flex-1 text-start text-sm leading-tight group-data-[collapsible=icon]:hidden'>
-            <span className='truncate font-semibold'>{name}</span>
-            <span className='truncate text-xs'>{version}</span>
+            <span className='truncate font-semibold tracking-tight'>{name}</span>
+            <span className='text-muted-foreground truncate text-[11px]'>
+              {tagline}
+            </span>
           </div>
         </SidebarMenuButton>
       </SidebarMenuItem>
