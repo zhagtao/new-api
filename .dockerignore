@@ -1,12 +1,40 @@
-.github
 .git
-*.md
-.vscode
+.github
 .gitignore
-Makefile
-docs
+.vscode
+.idea
+.agents
+.claude
+.DS_Store
 .eslintcache
 .gocache
+
+*.md
+!THIRD-PARTY-LICENSES.md
+docs
+assets
+e2e
+electron
+
+# Local runtime data, logs, and build artifacts
+data
+logs
+build
+bin
+*.db
+*.db-*
+*.sqlite*
+*.log
+
+# Build/orchestration metadata not needed inside build context
+Makefile
+makefile
+docker-compose*.yml
+Dockerfile*
+
+# Frontend caches and outputs
 /web/node_modules
 /web/dist
-!THIRD-PARTY-LICENSES.md
+/web/.rsbuild
+/web/coverage
+/web/test-results

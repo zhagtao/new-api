@@ -2,7 +2,12 @@ WEB_DIR = ./web
 API_DIR = .
 BUILD_DIR = ./build
 DEV_WEB_PORT ?= 5173
+COMPOSE ?= DOCKER_BUILDKIT=1 COMPOSE_DOCKER_CLI_BUILD=1 docker compose
+COMPOSE_FILE ?= docker-compose.yml
 DEV_COMPOSE_FILE = docker-compose.dev.yml
+APP_SERVICES = web control-plane data-plane
+SERVICE ?=
+LOG_TAIL ?= 200
 DEV_POSTGRES_SERVICE = postgres
 DEV_CONTROL_SERVICE = control-plane
 DEV_DATA_SERVICE = data-plane
@@ -10,7 +15,51 @@ DEV_POSTGRES_DB = new-api
 DEV_POSTGRES_USER = root
 DEV_SQLITE_PATH ?= one-api.db
 
-.PHONY: all build build-control build-data build-web build-all-web start-control start-data start-api dev dev-api dev-api-rebuild dev-web reset-setup test
+.PHONY: help all build build-control build-data build-web build-all-web start-control start-data start-api \
+	dev dev-api dev-api-rebuild dev-web reset-setup test \
+	compose-build compose-build-nc compose-up compose-up-build compose-rebuild compose-down compose-down-v \
+	compose-start compose-stop compose-restart compose-ps compose-logs compose-pull compose-config \
+	dev-build dev-up dev-up-build dev-rebuild dev-down dev-down-v dev-restart dev-ps dev-logs
+
+help:
+	@echo "Usage: make <target> [SERVICE=<name>] [COMPOSE_FILE=<file>]"
+	@echo ""
+	@echo "Docker Compose (default: $(COMPOSE_FILE)):"
+	@echo "  compose-build      Build images (optional: SERVICE=web|control-plane|data-plane)"
+	@echo "  compose-build-nc   Build images without cache"
+	@echo "  compose-up         Start services in background"
+	@echo "  compose-up-build   Build and start services in background"
+	@echo "  compose-rebuild    Rebuild and force-recreate app services (or SERVICE=...)"
+	@echo "  compose-down       Stop and remove containers"
+	@echo "  compose-down-v     Stop and remove containers and volumes"
+	@echo "  compose-start      Start stopped containers"
+	@echo "  compose-stop       Stop running containers"
+	@echo "  compose-restart    Restart containers"
+	@echo "  compose-ps         Show container status"
+	@echo "  compose-logs       Follow container logs (LOG_TAIL=$(LOG_TAIL))"
+	@echo "  compose-pull       Pull upstream images"
+	@echo "  compose-config     Validate and print compose configuration"
+	@echo ""
+	@echo "Docker Compose Dev ($(DEV_COMPOSE_FILE)):"
+	@echo "  dev-build          Build dev images (optional: SERVICE=...)"
+	@echo "  dev-up             Start dev stack in background"
+	@echo "  dev-up-build       Build and start dev stack in background"
+	@echo "  dev-rebuild        Rebuild and restart dev app services (or SERVICE=...)"
+	@echo "  dev-down           Stop and remove dev containers"
+	@echo "  dev-down-v         Stop and remove dev containers and volumes"
+	@echo "  dev-restart        Restart dev containers"
+	@echo "  dev-ps             Show dev container status"
+	@echo "  dev-logs           Follow dev container logs"
+	@echo ""
+	@echo "Local Build & Dev:"
+	@echo "  build              Build local control-plane & data-plane binaries"
+	@echo "  build-web          Build frontend bundle"
+	@echo "  dev                Start dev docker stack + local frontend dev server"
+	@echo "  dev-api            Start dev docker stack"
+	@echo "  dev-api-rebuild    Rebuild and restart dev control-plane & data-plane"
+	@echo "  dev-web            Start local frontend dev server (port $(DEV_WEB_PORT))"
+	@echo "  reset-setup        Reset local setup wizard state"
+	@echo "  test               Run Go tests across all modules"
 
 all: build-all-web start-api
 
@@ -49,11 +98,94 @@ start-api:
 
 dev-api:
 	@echo "Starting api services (docker)..."
-	@docker compose -f $(DEV_COMPOSE_FILE) up -d
+	@$(COMPOSE) -f $(DEV_COMPOSE_FILE) up -d
 
 dev-api-rebuild:
 	@echo "Rebuilding and starting api services (docker)..."
-	@docker compose -f $(DEV_COMPOSE_FILE) up -d --build $(DEV_CONTROL_SERVICE) $(DEV_DATA_SERVICE)
+	@$(COMPOSE) -f $(DEV_COMPOSE_FILE) up -d --build $(DEV_CONTROL_SERVICE) $(DEV_DATA_SERVICE)
+
+dev-build:
+	@echo "Building dev services ($(DEV_COMPOSE_FILE))..."
+	@$(COMPOSE) -f $(DEV_COMPOSE_FILE) build $(SERVICE)
+
+dev-up:
+	@echo "Starting dev stack ($(DEV_COMPOSE_FILE))..."
+	@$(COMPOSE) -f $(DEV_COMPOSE_FILE) up -d $(SERVICE)
+
+dev-up-build:
+	@echo "Building and starting dev stack ($(DEV_COMPOSE_FILE))..."
+	@$(COMPOSE) -f $(DEV_COMPOSE_FILE) up -d --build $(SERVICE)
+
+dev-rebuild:
+	@echo "Rebuilding and starting dev services ($(DEV_COMPOSE_FILE))..."
+	@$(COMPOSE) -f $(DEV_COMPOSE_FILE) up -d --build --force-recreate $(or $(SERVICE),$(APP_SERVICES))
+
+dev-down:
+	@echo "Stopping dev stack ($(DEV_COMPOSE_FILE))..."
+	@$(COMPOSE) -f $(DEV_COMPOSE_FILE) down
+
+dev-down-v:
+	@echo "Stopping dev stack and removing volumes ($(DEV_COMPOSE_FILE))..."
+	@$(COMPOSE) -f $(DEV_COMPOSE_FILE) down -v
+
+dev-restart:
+	@echo "Restarting dev services ($(DEV_COMPOSE_FILE))..."
+	@$(COMPOSE) -f $(DEV_COMPOSE_FILE) restart $(SERVICE)
+
+dev-ps:
+	@$(COMPOSE) -f $(DEV_COMPOSE_FILE) ps
+
+dev-logs:
+	@$(COMPOSE) -f $(DEV_COMPOSE_FILE) logs -f --tail=$(LOG_TAIL) $(SERVICE)
+
+compose-build:
+	@echo "Building compose services ($(COMPOSE_FILE))..."
+	@$(COMPOSE) -f $(COMPOSE_FILE) build $(SERVICE)
+
+compose-build-nc:
+	@echo "Building compose services without cache ($(COMPOSE_FILE))..."
+	@$(COMPOSE) -f $(COMPOSE_FILE) build --no-cache $(SERVICE)
+
+compose-up:
+	@echo "Starting compose stack ($(COMPOSE_FILE))..."
+	@$(COMPOSE) -f $(COMPOSE_FILE) up -d $(SERVICE)
+
+compose-up-build:
+	@echo "Building and starting compose stack ($(COMPOSE_FILE))..."
+	@$(COMPOSE) -f $(COMPOSE_FILE) up -d --build $(SERVICE)
+
+compose-rebuild:
+	@echo "Rebuilding and recreating compose services ($(COMPOSE_FILE))..."
+	@$(COMPOSE) -f $(COMPOSE_FILE) up -d --build --force-recreate $(or $(SERVICE),$(APP_SERVICES))
+
+compose-down:
+	@echo "Stopping compose stack ($(COMPOSE_FILE))..."
+	@$(COMPOSE) -f $(COMPOSE_FILE) down
+
+compose-down-v:
+	@echo "Stopping compose stack and removing volumes ($(COMPOSE_FILE))..."
+	@$(COMPOSE) -f $(COMPOSE_FILE) down -v
+
+compose-start:
+	@$(COMPOSE) -f $(COMPOSE_FILE) start $(SERVICE)
+
+compose-stop:
+	@$(COMPOSE) -f $(COMPOSE_FILE) stop $(SERVICE)
+
+compose-restart:
+	@$(COMPOSE) -f $(COMPOSE_FILE) restart $(SERVICE)
+
+compose-ps:
+	@$(COMPOSE) -f $(COMPOSE_FILE) ps
+
+compose-logs:
+	@$(COMPOSE) -f $(COMPOSE_FILE) logs -f --tail=$(LOG_TAIL) $(SERVICE)
+
+compose-pull:
+	@$(COMPOSE) -f $(COMPOSE_FILE) pull $(SERVICE)
+
+compose-config:
+	@$(COMPOSE) -f $(COMPOSE_FILE) config
 
 dev-web:
 	@echo "Starting web frontend dev server..."
